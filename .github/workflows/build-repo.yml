@@ -34,3 +34,4 @@ jobs:
           publish_branch: gh-pages
           exclude_assets: ".git,.github,__pycache__"
           enable_jekyll: false
+          force_orphan: true

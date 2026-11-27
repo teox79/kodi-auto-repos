@@ -1,0 +1,65 @@
+{
+  "repositories": [
+    {
+      "key": "groove360",
+      "name": "Groove360",
+      "desc": "Cinema, Serie TV, Live TV e intrattenimento italiano",
+      "source_url": "https://thegroove360.org/addons/",
+      "repo_dir": "https://thegroove360.org/addons/repo/",
+      "zip_pattern": "href=[\"']([^\"']*thegroove[^\"']*\\.zip)[\"']",
+      "direct_zip_url": "",
+      "suggested_addons": [
+        {"id": "plugin.video.thegroove360", "label": "TheGroove360 (Film, Serie TV, Sport e Canali Live)"}
+      ]
+    },
+    {
+      "key": "stream4me",
+      "name": "Stream4Me",
+      "desc": "Streaming on-demand italiano da siti web",
+      "source_url": "https://stream4me.github.io/repo/",
+      "repo_dir": "https://stream4me.github.io/repo/",
+      "zip_pattern": "href=[\"']([^\"']*S4Me-installer\\.zip)[\"']",
+      "direct_zip_url": "",
+      "suggested_addons": [
+        {"id": "plugin.video.s4me", "label": "Stream4Me (Film, Serie TV, Anime e Documentari ITA)"}
+      ]
+    },
+    {
+      "key": "worldlivetv",
+      "name": "WorldLiveTV",
+      "desc": "Liste TV internazionali, sport e canali in chiaro",
+      "source_url": "https://worldlivetv.github.io/repo/",
+      "repo_dir": "https://worldlivetv.github.io/repo/",
+      "zip_pattern": "href=[\"']([^\"']*repository\\.wltv[^\"']*\\.zip)[\"']",
+      "direct_zip_url": "",
+      "suggested_addons": [
+        {"id": "plugin.video.worldlivetv", "label": "WorldLiveTV (Canali TV Live Italia e Mondo)"}
+      ]
+    },
+    {
+      "key": "plexkodiconnect",
+      "name": "PlexKodiConnect",
+      "desc": "Integrazione nativa del tuo server Plex nella libreria Kodi",
+      "source_url": "https://croneter.github.io/pkc-source/",
+      "repo_dir": "https://croneter.github.io/pkc-source/",
+      "zip_pattern": "href=[\"']([^\"']*repository\\.plexkodiconnect\\.Kodi-Nexus\\.STABLE\\.zip)[\"']",
+      "direct_zip_url": "",
+      "suggested_addons": [
+        {"id": "plugin.video.plexkodiconnect", "label": "PlexKodiConnect (Sincronizzazione diretta librerie Plex)"}
+      ]
+    },
+    {
+      "key": "dregs",
+      "name": "Dregs",
+      "desc": "Repository all-in-one internazionale (Real-Debrid / Trakt)",
+      "source_url": "https://dregs1.github.io/",
+      "repo_dir": "https://dregs1.github.io/",
+      "zip_pattern": "href=[\"']([^\"']*repository\\.dregs[^\"']*\\.zip)[\"']",
+      "direct_zip_url": "",
+      "suggested_addons": [
+        {"id": "plugin.video.dregs", "label": "Dregs AIO (Film, Serie, Documentari e Live)"},
+        {"id": "plugin.video.seren", "label": "Seren (Streaming ad alte prestazioni per account Debrid)"}
+      ]
+    }
+  ]
+}

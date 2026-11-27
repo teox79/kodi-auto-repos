@@ -221,10 +221,20 @@ def http_get(url):
         return resp.read().decode("utf-8", errors="ignore")
 
 
-def download_file(url, dest_path):
+def download_file(url, dest_path, progress_callback=None):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=30) as resp, open(dest_path, "wb") as out:
-        out.write(resp.read())
+        total_bytes = int(resp.headers.get("Content-Length") or 0)
+        downloaded = 0
+        while True:
+            chunk = resp.read(256 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+            downloaded += len(chunk)
+            if progress_callback:
+                percent = int(downloaded * 100 / total_bytes) if total_bytes else None
+                progress_callback(percent, downloaded, total_bytes)
 
 
 def add_file_sources(selected_repos):
@@ -286,13 +296,27 @@ def resolve_zip_url(repo):
     return urllib.parse.urljoin(repo_dir, zip_href)
 
 
-def inspect_remote_zip(repo):
+def inspect_remote_zip(repo, progress_callback=None):
+    if progress_callback:
+        progress_callback(0, "Ricerca del pacchetto ZIP...")
     zip_url = resolve_zip_url(repo)
     zip_filename = os.path.basename(urllib.parse.urlparse(zip_url).path) or f"{repo.get('key', 'repo')}.zip"
 
     os.makedirs(PACKAGES_PATH, exist_ok=True)
     local_zip = os.path.join(PACKAGES_PATH, zip_filename)
-    download_file(zip_url, local_zip)
+
+    def report_download(percent, downloaded, total_bytes):
+        if not progress_callback:
+            return
+        if percent is None:
+            detail = f"{downloaded / (1024 * 1024):.1f} MB scaricati"
+        else:
+            detail = f"Download ZIP: {percent}%"
+        progress_callback(10 + (int(percent * 0.6) if percent is not None else 0), detail)
+
+    download_file(zip_url, local_zip, report_download)
+    if progress_callback:
+        progress_callback(75, "Verifica del pacchetto ZIP...")
 
     addon_id = None
     remote_version = None
@@ -334,14 +358,35 @@ def check_repo_status(catalog):
     return statuses
 
 
-def extract_zip(local_zip):
+def extract_zip(local_zip, progress_callback=None):
     destination = os.path.realpath(ADDONS_PATH)
     with zipfile.ZipFile(local_zip, "r") as zf:
-        for member in zf.infolist():
+        members = zf.infolist()
+        for member in members:
             target = os.path.realpath(os.path.join(destination, member.filename))
             if os.path.commonpath((destination, target)) != destination:
                 raise RuntimeError(f"Percorso non consentito nello ZIP: {member.filename}")
-        zf.extractall(destination)
+
+        total_bytes = sum(member.file_size for member in members) or 1
+        extracted_bytes = 0
+        for index, member in enumerate(members, start=1):
+            target = os.path.join(destination, member.filename)
+            if member.is_dir():
+                os.makedirs(target, exist_ok=True)
+            else:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with zf.open(member, "r") as source, open(target, "wb") as out:
+                    while True:
+                        chunk = source.read(256 * 1024)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                        extracted_bytes += len(chunk)
+                        if progress_callback:
+                            percent = int(extracted_bytes * 100 / total_bytes)
+                            progress_callback(percent, member.filename)
+            if progress_callback and member.file_size == 0:
+                progress_callback(int(index * 100 / max(1, len(members))), member.filename)
 
 
 def enable_addon(addon_id):
@@ -405,6 +450,12 @@ def main():
     progress = xbmcgui.DialogProgress()
     progress.create("Controllo e Installazione Repository", "Aggiornamento Gestione File...")
 
+    total = len(selected_repos)
+
+    def update_repo_progress(repo_index, percent, message):
+        overall = int(((repo_index + percent / 100.0) / max(1, total)) * 85)
+        progress.update(overall, message)
+
     try:
         add_file_sources(selected_repos)
     except Exception as exc:
@@ -414,17 +465,20 @@ def main():
     updated_count = 0
     skipped_uptodate = 0
     errors = []
-    total = len(selected_repos)
     catalog_changed = False
 
     for idx, repo in enumerate(selected_repos):
         if progress.iscanceled():
             break
-        pct = int((idx / total) * 100)
         repo_name = repo.get("name", f"Repo {idx + 1}")
-        progress.update(pct, f"Controllo aggiornamenti {repo_name} ({idx + 1}/{total})...")
+        update_repo_progress(idx, 0, f"Controllo {repo_name} ({idx + 1}/{total})...")
         try:
-            local_zip, addon_id, remote_ver = inspect_remote_zip(repo)
+            local_zip, addon_id, remote_ver = inspect_remote_zip(
+                repo,
+                lambda percent, message: update_repo_progress(
+                    idx, min(79, percent), f"{repo_name}: {message}"
+                )
+            )
             if addon_id and repo.get("addon_id") != addon_id:
                 repo["addon_id"] = addon_id
                 catalog_changed = True
@@ -435,14 +489,26 @@ def main():
                 installed_repos.append(repo)
                 if addon_id:
                     enable_addon(addon_id)
+                update_repo_progress(idx, 100, f"{repo_name}: già aggiornato.")
                 continue
 
-            extract_zip(local_zip)
+            progress.update(
+                int(((idx + 0.8) / max(1, total)) * 85),
+                f"Installazione repository {repo_name}..."
+            )
+            extract_zip(
+                local_zip,
+                lambda percent, filename: update_repo_progress(
+                    idx, 80 + int(percent * 0.19),
+                    f"Installazione {repo_name}: {os.path.basename(filename)} ({percent}%)"
+                )
+            )
             installed_repos.append(repo)
             if local_ver:
                 updated_count += 1
             if addon_id:
                 enable_addon(addon_id)
+            update_repo_progress(idx, 100, f"{repo_name}: installato.")
         except Exception as exc:
             xbmc.log(f"[script.auto.repos] Errore su {repo_name}: {exc}", xbmc.LOGERROR)
             errors.append(repo_name)
@@ -453,11 +519,14 @@ def main():
         except Exception:
             pass
 
-    progress.update(90, "Aggiornamento cataloghi e ricerca aggiornamenti add-on...")
+    progress.update(88, "Aggiornamento cataloghi Kodi...")
     xbmc.executebuiltin("UpdateLocalAddons")
     xbmc.sleep(1500)
+    progress.update(94, "Aggiornamento repository Kodi...")
     xbmc.executebuiltin("UpdateAddonRepos")
     xbmc.sleep(3000)
+    progress.update(100, "Controllo repository completato.")
+    xbmc.sleep(700)
     progress.close()
 
     if errors:
@@ -515,8 +584,15 @@ def main():
         dialog.ok("Completato", "Operazione terminata senza modifiche agli add-on video.")
         return
 
-    for idx in chosen_addon_indices:
+    total_chosen = len(chosen_addon_indices)
+    for position, idx in enumerate(chosen_addon_indices, start=1):
         target = suggestions[idx]
+        dialog.notification(
+            f"Add-on {position}/{total_chosen}",
+            f"Avvio installazione: {target['label']}",
+            xbmcgui.NOTIFICATION_INFO,
+            4000
+        )
         xbmc.executebuiltin(f"InstallAddon({target['id']})")
         xbmc.sleep(900)
 

@@ -153,7 +153,26 @@ def load_catalog():
         repos = data.get("repositories")
         if not isinstance(repos, list) or len(repos) == 0:
             raise ValueError("La chiave 'repositories' deve essere una lista non vuota.")
-        return repos, True
+
+        # repos.json can predate additions to DEFAULT_CATALOG. Merge the
+        # built-in entries into it so an older saved catalog cannot hide new
+        # repositories such as Vavoo; preserve user-added repositories and
+        # metadata (for example the discovered add-on id).
+        stored_by_key = {
+            item.get("key"): item
+            for item in repos
+            if isinstance(item, dict) and item.get("key")
+        }
+        defaults_by_key = {item["key"]: item for item in DEFAULT_CATALOG}
+        merged = [
+            {**stored_by_key.get(key, {}), **dict(default)}
+            for key, default in defaults_by_key.items()
+        ]
+        merged.extend(
+            item for item in repos
+            if isinstance(item, dict) and item.get("key") not in defaults_by_key
+        )
+        return merged, True
     except Exception as exc:
         xbmc.log(f"[script.auto.repos] Errore lettura repos.json: {exc}", xbmc.LOGERROR)
         xbmcgui.Dialog().notification(

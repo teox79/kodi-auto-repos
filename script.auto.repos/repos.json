@@ -61,6 +61,18 @@
         {"id": "plugin.video.dregs", "label": "Dregs AIO (Film, Serie, Documentari e Live)"},
         {"id": "plugin.video.seren", "label": "Seren (Streaming ad alte prestazioni per account Debrid)"}
       ]
+    },
+    {
+      "key": "vavoo",
+      "name": "Vavoo",
+      "desc": "Add-on Vavoo per Kodi",
+      "source_url": "https://repo.vavoo.to/",
+      "repo_dir": "https://repo.vavoo.to/",
+      "zip_pattern": "href=[\"']([^\"']*repository\\.vavoo[^\"']*\\.zip)[\"']",
+      "direct_zip_url": "",
+      "suggested_addons": [
+        {"id": "plugin.video.vavoo", "label": "Vavoo"}
+      ]
     }
   ]
 }

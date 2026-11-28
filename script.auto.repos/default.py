@@ -617,6 +617,36 @@ def enable_addon(addon_id):
     return set_addon_enabled(addon_id, True)
 
 
+def ensure_addon_settings_file(addon_id):
+    """Kodi writes userdata/addon_data/<id>/settings.xml only the first time an
+    add-on saves a setting. Add-ons installed by extracting their ZIP never get
+    it, and some (e.g. plugin.video.s4me) crash on first launch without it.
+    Re-saving one setting with its current value makes Kodi write the file
+    with all defaults."""
+    try:
+        addon = xbmcaddon.Addon(addon_id)
+        addon_path = xbmcvfs.translatePath(addon.getAddonInfo("path"))
+        profile = xbmcvfs.translatePath(addon.getAddonInfo("profile"))
+        user_settings = os.path.join(profile, "settings.xml")
+        defaults = os.path.join(addon_path, "resources", "settings.xml")
+        if os.path.exists(user_settings) or not os.path.exists(defaults):
+            return
+        setting_id = None
+        for node in ET.parse(defaults).getroot().iter("setting"):
+            if node.get("id") and node.get("type") not in (None, "lsep", "sep", "action"):
+                setting_id = node.get("id")
+                break
+        if not setting_id:
+            return
+        addon.setSetting(setting_id, addon.getSetting(setting_id))
+        if os.path.exists(user_settings):
+            xbmc.log(f"[script.auto.repos] Creato settings.xml per {addon_id}", xbmc.LOGINFO)
+        else:
+            xbmc.log(f"[script.auto.repos] settings.xml non creato per {addon_id}", xbmc.LOGWARNING)
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Impostazioni iniziali non create per {addon_id}: {exc}", xbmc.LOGWARNING)
+
+
 def enable_addons_when_indexed(addon_ids, timeout_ms=15000, step_ms=500):
     """Kodi registers add-ons extracted by hand as DISABLED, and only after
     UpdateLocalAddons has indexed them. Retry until each one can be enabled."""
@@ -630,6 +660,8 @@ def enable_addons_when_indexed(addon_ids, timeout_ms=15000, step_ms=500):
                 xbmc.log(f"[script.auto.repos] Abilitato {addon_id}", xbmc.LOGINFO)
             except Exception:
                 still_pending.append(addon_id)
+                continue
+            ensure_addon_settings_file(addon_id)
         pending = still_pending
         if pending:
             xbmc.sleep(step_ms)
@@ -928,6 +960,26 @@ def get_kodi_addon_versions():
     return versions
 
 
+def get_available_addon_ids():
+    """Return add-ons offered by enabled repositories but not installed yet."""
+    payload = {
+        "jsonrpc": "2.0",
+        "method": "Addons.GetAddons",
+        "params": {"properties": ["version"], "installed": False},
+        "id": 1
+    }
+    try:
+        response = json.loads(xbmc.executeJSONRPC(json.dumps(payload)))
+        return {
+            addon.get("addonid")
+            for addon in response.get("result", {}).get("addons", [])
+            if addon.get("addonid")
+        }
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Errore lettura add-on disponibili: {exc}", xbmc.LOGWARNING)
+        return set()
+
+
 def main():
     dialog = xbmcgui.Dialog()
     catalog, is_custom_json = load_catalog()
@@ -1085,8 +1137,26 @@ def main():
     if not_enabled:
         errors.extend(not_enabled)
     progress.update(94, "Aggiornamento repository Kodi...")
+    expected_addon_ids = {
+        addon.get("id")
+        for repo in installed_repos
+        for addon in repo.get("suggested_addons", [])
+        if addon.get("id") and get_installed_addon_version(addon.get("id")) is None
+    }
     xbmc.executebuiltin("UpdateAddonRepos")
-    xbmc.sleep(3000)
+    available_addon_ids = set()
+    if expected_addon_ids:
+        repo_deadline = time.monotonic() + 45
+        while not xbmc.Monitor().abortRequested() and time.monotonic() < repo_deadline:
+            available_addon_ids = get_available_addon_ids()
+            if expected_addon_ids.issubset(available_addon_ids):
+                break
+            elapsed = int(45 - max(0, repo_deadline - time.monotonic()))
+            progress.update(94 + min(4, int(elapsed * 4 / 45)),
+                            "Attendo che Kodi carichi gli add-on dai repository...")
+            xbmc.sleep(1000)
+    else:
+        xbmc.sleep(1500)
     progress.update(100, "Controllo repository completato.")
     xbmc.sleep(700)
     progress.close()
@@ -1171,18 +1241,70 @@ def main():
         return
 
     total_chosen = len(chosen_addon_indices)
+    installed_names = []
+    failed_names = []
+    install_progress = xbmcgui.DialogProgressBG()
+    install_progress.create(ADDON_NAME, "Preparazione installazione add-on...")
+    monitor = xbmc.Monitor()
+
     for position, idx in enumerate(chosen_addon_indices, start=1):
         target = suggestions[idx]
-        notify(f"Add-on {position} di {total_chosen}", f"Installazione di {target['name']}...", 4000)
-        xbmc.executebuiltin(f"InstallAddon({target['id']})")
-        if target.get("managed"):
-            try:
-                record_managed_addon(target["id"], target["name"])
-            except Exception as exc:
-                xbmc.log(f"[script.auto.repos] Errore registrazione add-on gestito {target['id']}: {exc}", xbmc.LOGERROR)
-        xbmc.sleep(900)
+        addon_id = target["id"]
+        addon_name = target["name"]
+        install_progress.update(
+            int((position - 1) * 100 / max(1, total_chosen)),
+            ADDON_NAME,
+            f"Installazione {position}/{total_chosen}: {addon_name}"
+        )
+        notify(f"Add-on {position} di {total_chosen}", f"Kodi installa {addon_name}...", 4000)
 
-    notify(ADDON_NAME, f"Avviata l'installazione di {total_chosen} add-on video.", 4000)
+        try:
+            if addon_id not in available_addon_ids and get_installed_addon_version(addon_id) is None:
+                failed_names.append(f"{addon_name} (non trovato nei repository Kodi)")
+                xbmc.log(
+                    f"[script.auto.repos] Add-on non disponibile nell'indice dei repository: {addon_id}",
+                    xbmc.LOGERROR
+                )
+                continue
+            xbmc.executebuiltin(f"InstallAddon({addon_id})")
+            deadline = time.monotonic() + 180
+            while not monitor.abortRequested() and time.monotonic() < deadline:
+                current_version = get_installed_addon_version(addon_id)
+                target_version = target.get("version")
+                version_ready = bool(current_version) and (
+                    not target_version
+                    or parse_version_tuple(current_version) >= parse_version_tuple(target_version)
+                )
+                if version_ready:
+                    installed_names.append(addon_name)
+                    if target.get("managed"):
+                        try:
+                            record_managed_addon(addon_id, addon_name)
+                        except Exception as exc:
+                            xbmc.log(
+                                f"[script.auto.repos] Errore registrazione add-on gestito {addon_id}: {exc}",
+                                xbmc.LOGERROR
+                            )
+                    break
+                xbmc.sleep(500)
+            else:
+                failed_names.append(addon_name)
+                xbmc.log(
+                    f"[script.auto.repos] Installazione non confermata entro 180 secondi: {addon_id}",
+                    xbmc.LOGERROR
+                )
+        except Exception as exc:
+            failed_names.append(addon_name)
+            xbmc.log(f"[script.auto.repos] Errore installazione {addon_id}: {exc}", xbmc.LOGERROR)
+
+    install_progress.close()
+    result_lines = []
+    if installed_names:
+        result_lines.append("Installati: " + ", ".join(installed_names))
+    if failed_names:
+        result_lines.append("Non confermati: " + ", ".join(failed_names))
+        result_lines.append("Controlla le finestre di conferma di Kodi e il file kodi.log.")
+    dialog.ok(ADDON_NAME, "\n\n".join(result_lines) or "Nessun add-on installato.")
 
 
 if __name__ == "__main__":

@@ -535,32 +535,61 @@ def notify(heading, message, time_ms=3500):
     xbmcgui.Dialog().notification(heading, message, ICON, time_ms)
 
 
+REPO_IDS_FILE = os.path.join(ADDON_PROFILE, "repo_addon_ids.json")
+
+
+def load_repo_id_cache():
+    try:
+        with open(REPO_IDS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_repo_id_cache(cache):
+    try:
+        os.makedirs(ADDON_PROFILE, exist_ok=True)
+        with open(REPO_IDS_FILE, "w", encoding="utf-8") as f:
+            json.dump(cache, f, indent=2)
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Cache ID repository non salvata: {exc}", xbmc.LOGWARNING)
+
+
 def check_repo_status(catalog):
     statuses = []
+    id_cache = load_repo_id_cache()
+    id_cache_changed = False
     bg = xbmcgui.DialogProgressBG()
     bg.create(ADDON_NAME, "Controllo aggiornamenti repository...")
     try:
         for index, repo in enumerate(catalog):
             name = repo.get("name", "Repo")
             bg.update(int(index * 100 / max(1, len(catalog))), ADDON_NAME, f"Controllo {name}...")
-            known_id = repo.get("addon_id")
-            local_ver = get_installed_addon_version(known_id) if known_id else None
+            # 1. Which add-on id does this repo install? Catalog, then cache, then its ZIP.
+            known_id = repo.get("addon_id") or id_cache.get(repo.get("key", name))
+            remote_ver, remote_checked = None, False
+            if not known_id:
+                try:
+                    _, known_id, remote_ver = inspect_remote_zip(repo)
+                    remote_checked = True
+                except Exception as exc:
+                    xbmc.log(f"[script.auto.repos] ZIP non verificabile per {name}: {exc}", xbmc.LOGWARNING)
+            if known_id:
+                repo["addon_id"] = known_id
+                if id_cache.get(repo.get("key", name)) != known_id:
+                    id_cache[repo.get("key", name)] = known_id
+                    id_cache_changed = True
 
+            # 2. Installed? 3. Newer version available?
+            local_ver = get_installed_addon_version(known_id) if known_id else None
             has_update = False
             if not local_ver:
                 status = f"[COLOR {C_NEW}]Nuovo[/COLOR]"
-                cached = known_id and os.path.exists(os.path.join(ICON_CACHE, f"{known_id}.png"))
-                if not cached and not custom_icon(repo.get("icon")):
-                    # Download the repo ZIP once to learn its id and cache its logo.
-                    try:
-                        _, zip_id, _ = inspect_remote_zip(repo)
-                        if zip_id:
-                            repo["addon_id"] = known_id = zip_id
-                    except Exception as exc:
-                        xbmc.log(f"[script.auto.repos] Logo non disponibile per {name}: {exc}", xbmc.LOGWARNING)
             else:
                 try:
-                    _, _, remote_ver = inspect_remote_zip(repo)
+                    if not remote_checked:
+                        _, _, remote_ver = inspect_remote_zip(repo)
                     if remote_ver and parse_version_tuple(remote_ver) > parse_version_tuple(local_ver):
                         has_update = True
                         status = f"[COLOR {C_UPDATE}]Aggiornamento {local_ver} → {remote_ver}[/COLOR]"
@@ -580,6 +609,8 @@ def check_repo_status(catalog):
             })
     finally:
         bg.close()
+        if id_cache_changed:
+            save_repo_id_cache(id_cache)
     return statuses
 
 

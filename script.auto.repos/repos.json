@@ -65,19 +65,36 @@
     {
       "key": "vavoo",
       "name": "Vavoo",
-      "desc": "VAVOO.TO tramite Michaz Repository",
+      "desc": "VAVOO.TO tramite Michaz Repository (richiede ResolveURL da Gujal)",
       "source_url": "https://michaz1988.github.io/",
       "repo_dir": "https://michaz1988.github.io/repo/repository.michaz/",
       "zip_pattern": "href=[\"']([^\"']*repository\\.michaz[^\"']*\\.zip)[\"']",
       "direct_zip_url": "",
       "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png",
+      "requires_repositories": [
+        "gujal"
+      ],
       "suggested_addons": [
         {
           "id": "plugin.video.vavooto",
           "label": "VAVOO.TO",
-          "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png"
+          "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png",
+          "requires_addons": [
+            "script.module.resolveurl"
+          ]
         }
       ]
+    },
+    {
+      "key": "gujal",
+      "name": "Gujal Addons Repository",
+      "desc": "Repository per ResolveURL, necessario a Vavoo",
+      "source_url": "https://michaz1988.github.io/",
+      "repo_dir": "https://michaz1988.github.io/repo/repository.gujal/",
+      "zip_pattern": "href=[\"']([^\"']*repository\\.gujal[^\"']*\\.zip)[\"']",
+      "direct_zip_url": "",
+      "icon": "https://michaz1988.github.io/repo/repository.gujal/icon.png",
+      "suggested_addons": []
     }
   ]
 }

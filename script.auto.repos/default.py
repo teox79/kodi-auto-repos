@@ -804,8 +804,119 @@ HOME_SECTIONS = [
     ("HomeMenuNoPicturesButton", "Immagini", "DefaultPicture.png", True),
     ("HomeMenuNoVideosButton", "Video", "DefaultVideo.png", False),
     ("HomeMenuNoFavButton", "Preferiti", "DefaultFavourites.png", False),
-    ("HomeMenuNoWeatherButton", "Meteo", "DefaultAddonWeather.png", True),
+    ("HomeMenuNoWeatherButton", "Meteo", "DefaultAddonWeather.png", False),
 ]
+
+
+WEATHER_ADDON = "weather.openmeteo"
+DEFAULT_WEATHER_CITY = "Mariano Comense"
+# Fallback if the geocoding service is unreachable (values from Open-Meteo).
+DEFAULT_WEATHER_LOCATION = {
+    "name": "Mariano Comense", "admin1": "Lombardy", "country_code": "IT",
+    "latitude": 45.69651, "longitude": 9.1818, "timezone": "Europe/Rome",
+}
+
+
+def get_kodi_setting(setting):
+    payload = {"jsonrpc": "2.0", "method": "Settings.GetSettingValue", "params": {"setting": setting}, "id": 1}
+    try:
+        return json.loads(xbmc.executeJSONRPC(json.dumps(payload))).get("result", {}).get("value")
+    except Exception:
+        return None
+
+
+def geocode_city(city):
+    """First Italian match (or first match) from Open-Meteo's geocoding service."""
+    url = ("https://geocoding-api.open-meteo.com/v1/search?count=10&language=it&format=json&name="
+           + urllib.parse.quote(city))
+    results = json.loads(http_get(url)).get("results") or []
+    for item in results:
+        if item.get("country_code") == "IT":
+            return item
+    return results[0] if results else None
+
+
+MAX_WEATHER_LOCATIONS = 5  # Open-Meteo supports loc1..loc5
+
+
+def setup_weather(dialog):
+    """Install Open-Meteo and set up to 5 locations, the same way the add-on
+    stores a location picked from its own search."""
+    current = []
+    if get_kodi_setting("weather.addon") == WEATHER_ADDON and xbmc.getCondVisibility(f"System.HasAddon({WEATHER_ADDON})"):
+        try:
+            addon = xbmcaddon.Addon(WEATHER_ADDON)
+            current = [addon.getSetting(f"loc{i}") for i in range(1, MAX_WEATHER_LOCATIONS + 1)]
+            current = [name.split(",")[0].strip() for name in current if name]
+        except Exception:
+            current = []
+        if current and not dialog.yesno(
+            "Meteo",
+            "Località attuali:\n[B]" + ", ".join(current) + "[/B]\n\nVuoi modificarle?"
+        ):
+            return
+
+    typed = dialog.input(
+        f"Località per il meteo, separate da virgola (max {MAX_WEATHER_LOCATIONS})",
+        defaultt=", ".join(current) or DEFAULT_WEATHER_CITY,
+        type=xbmcgui.INPUT_ALPHANUM
+    ).strip()
+    cities = [c.strip() for c in typed.split(",") if c.strip()][:MAX_WEATHER_LOCATIONS]
+    if not cities:
+        return
+
+    locations, not_found = [], []
+    for city in cities:
+        location = None
+        try:
+            location = geocode_city(city)
+        except Exception as exc:
+            xbmc.log(f"[script.auto.repos] Ricerca località meteo '{city}' non riuscita: {exc}", xbmc.LOGWARNING)
+        if not location and city.lower() == DEFAULT_WEATHER_CITY.lower():
+            location = DEFAULT_WEATHER_LOCATION
+        if location:
+            locations.append(location)
+        else:
+            not_found.append(city)
+
+    if not locations:
+        dialog.ok("Meteo", "Nessuna località trovata: " + ", ".join(not_found) +
+                  "\nPuoi impostarle da Impostazioni → Servizi → Meteo.")
+        return
+
+    notify("Meteo", "Installazione di Open-Meteo...")
+    if not install_and_wait(WEATHER_ADDON):
+        dialog.ok(f"[COLOR {C_DANGER}]Meteo non installato[/COLOR]", "Non sono riuscito a installare Open-Meteo dal repository di Kodi.")
+        return
+
+    try:
+        addon = xbmcaddon.Addon(WEATHER_ADDON)
+        for slot in range(1, MAX_WEATHER_LOCATIONS + 1):
+            if slot <= len(locations):
+                loc = locations[slot - 1]
+                addon.setSetting(f"loc{slot}", f'{loc["name"]}, {loc.get("admin1", "")}, {loc.get("country_code", "")}')
+                addon.setSetting(f"loc{slot}lat", str(loc["latitude"]))
+                addon.setSetting(f"loc{slot}lon", str(loc["longitude"]))
+                addon.setSetting(f"loc{slot}tz", str(loc.get("timezone", "")))
+            else:
+                # Clear leftover slots, as Open-Meteo does when a location is removed.
+                addon.setSetting(f"loc{slot}", "")
+                addon.setSetting(f"loc{slot}lat", "0")
+                addon.setSetting(f"loc{slot}lon", "0")
+                addon.setSetting(f"loc{slot}tz", "")
+        set_kodi_setting("weather.addon", WEATHER_ADDON)
+        set_kodi_setting("weather.currentlocation", 1)
+        xbmc.executebuiltin("Weather.Refresh")
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Configurazione meteo non riuscita: {exc}", xbmc.LOGERROR)
+        dialog.ok(f"[COLOR {C_DANGER}]Meteo non configurato[/COLOR]", str(exc))
+        return
+
+    names = ", ".join(loc["name"] for loc in locations)
+    if not_found:
+        dialog.ok("Meteo", f"Impostate: [B]{names}[/B]\nNon trovate: " + ", ".join(not_found))
+    else:
+        notify("Meteo", f"Località impostate: {names}")
 
 
 # Sections hidden by default before per-section tracking existed (v1.2.0).
@@ -859,6 +970,11 @@ def customize_home(dialog):
         if default_hidden:
             xbmc.executebuiltin(f"Skin.SetBool(AutoReposProposed_{setting})")
     xbmc.executebuiltin("Skin.SetBool(AutoReposHomeConfigured)")
+
+    weather_index = next(i for i, s in enumerate(HOME_SECTIONS) if s[0] == "HomeMenuNoWeatherButton")
+    if weather_index not in chosen:
+        # Weather stays visible on the home: make sure it actually shows something.
+        setup_weather(dialog)
     notify("Home aggiornata", f"{len(chosen)} sezioni nascoste.")
 
 
@@ -1138,6 +1254,162 @@ def configure_live_tv(dialog):
     )
 
 
+DEFAULT_ROMS_PATH = "E:\\batocera\\roms\\"
+MAME_CORE = ("game.libretro.mame2003_plus", "MAME 2003-Plus")
+FBNEO_CORE = ("game.libretro.fbneo", "FinalBurn Neo")
+ARCADE_FOLDER_NAMES = {"mame", "arcade", "mame2003", "mame2003plus", "mame2003-plus", "mame-libretro",
+                       "fbneo", "fba", "fbalpha", "finalburn", "neogeo"}
+# Short names of well-known arcade ROM sets: a folder with several of them is arcade.
+KNOWN_ARCADE_ROMS = {
+    "pacman", "mspacman", "galaga", "dkong", "dkongjr", "1942", "1943", "1944", "19xx", "sf2", "sf2ce",
+    "sfa", "sfa3", "ssf2", "mslug", "mslug2", "mslug3", "mslugx", "kof94", "kof97", "kof98", "kof2002",
+    "neogeo", "qsound", "mk", "mk2", "mk3", "umk3", "ddragon", "ddragon2", "outrun", "tmnt", "tmnt2",
+    "simpsons", "xmen", "gauntlet", "frogger", "digdug", "invaders", "bublbobl", "aof", "samsho",
+    "samsho2", "garou", "pbobble", "ffight", "dino", "punisher", "wb3", "rtype", "contra", "1941",
+}
+
+
+ARCADE_BIOS = {"neogeo", "qsound", "pgm", "decocass", "cpzn1", "cpzn2", "skns", "stvbios", "naomi", "awbios"}
+# Common console/computer folder names (Batocera, RetroPie, EmulationStation).
+NON_ARCADE_FOLDER_NAMES = {
+    "nes", "snes", "snes-msu", "megadrive", "genesis", "mastersystem", "gamegear", "sega32x", "segacd",
+    "saturn", "dreamcast", "gb", "gbc", "gba", "nds", "n64", "gamecube", "wii", "wiiu", "switch", "psx",
+    "ps2", "ps3", "ps4", "psp", "pcengine", "pcenginecd", "neogeocd", "ngp", "ngpc", "wswan", "wswanc",
+    "virtualboy", "pokemini", "3do", "jaguar", "lynx", "atari2600", "atari5200", "atari7800", "atari800",
+    "atarist", "amiga", "amiga500", "amiga1200", "amigacd32", "c64", "vic20", "dos", "pc", "windows",
+    "msx", "msx1", "msx2", "zxspectrum", "amstradcpc", "gx4000", "x68000", "intellivision", "colecovision",
+    "o2em", "odyssey2", "scummvm", "ports", "xbox", "gameandwatch",
+}
+
+
+def scan_arcade_folders(root):
+    """Return [(path, game_count, (core_id, core_name))] for root and its direct
+    subfolders that look like arcade ROM folders."""
+    candidates = [root]
+    try:
+        candidates += [os.path.join(root, d) for d in sorted(os.listdir(root))
+                       if os.path.isdir(os.path.join(root, d))]
+    except OSError:
+        return []
+
+    found = []
+    for folder in candidates:
+        try:
+            archives = [f for f in os.listdir(folder) if f.lower().endswith((".zip", ".7z"))]
+        except OSError:
+            continue
+        if not archives:
+            continue
+        name = os.path.basename(folder.rstrip("\\/")).lower()
+        if name in NON_ARCADE_FOLDER_NAMES:
+            continue  # consoles/computers reuse arcade titles (1942.zip, pacman.zip...)
+        stems = {os.path.splitext(f)[0].lower() for f in archives}
+        if name not in ARCADE_FOLDER_NAMES:
+            known = len(stems & KNOWN_ARCADE_ROMS)
+            has_bios = bool(stems & ARCADE_BIOS)
+            if not ((has_bios and known >= 3) or known >= 10):
+                continue
+        core = FBNEO_CORE if name.startswith(("fbneo", "fba", "fbalpha", "finalburn", "neogeo")) else MAME_CORE
+        found.append((folder, len(archives), core))
+    return found
+
+
+def add_game_source(name, path):
+    """Add a folder to the <games> section of sources.xml. Returns True if added."""
+    if os.path.exists(SOURCES_FILE):
+        tree = ET.parse(SOURCES_FILE)
+        root = tree.getroot()
+    else:
+        root = ET.Element("sources")
+        tree = ET.ElementTree(root)
+
+    games = root.find("games")
+    if games is None:
+        games = ET.SubElement(root, "games")
+        ET.SubElement(games, "default", {"pathversion": "1"})
+
+    clean = path.rstrip("\\/").lower()
+    if any((p.text or "").rstrip("\\/").lower() == clean for p in games.findall("./source/path")):
+        return False
+
+    src = ET.SubElement(games, "source")
+    ET.SubElement(src, "name").text = name
+    path_el = ET.SubElement(src, "path", {"pathversion": "1"})
+    path_el.text = path
+    ET.SubElement(src, "allowsharing").text = "true"
+    os.makedirs(os.path.dirname(SOURCES_FILE), exist_ok=True)
+    tree.write(SOURCES_FILE, encoding="utf-8", xml_declaration=True)
+    return True
+
+
+def configure_arcade(dialog):
+    roms = dialog.browse(0, "Scegli la cartella delle ROM", "files",
+                         defaultt=DEFAULT_ROMS_PATH if os.path.isdir(DEFAULT_ROMS_PATH) else "")
+    if not roms:
+        return
+
+    progress_bg = xbmcgui.DialogProgressBG()
+    progress_bg.create("Giochi arcade", "Ricerca delle ROM arcade...")
+    try:
+        found = scan_arcade_folders(roms)
+    finally:
+        progress_bg.close()
+
+    if not found:
+        dialog.ok("Giochi arcade", f"In {roms} e nelle sue sottocartelle non ho trovato ROM arcade (.zip/.7z).")
+        return
+
+    chosen = dialog.multiselect(
+        "ROM arcade trovate: scegli quali collegare",
+        [
+            make_item(f"[B]{os.path.basename(path.rstrip(chr(92) + '/')) or path}[/B]",
+                      f"[COLOR {C_MUTED}]{count} giochi · emulatore {core[1]} · {path}[/COLOR]",
+                      "DefaultAddonGame.png")
+            for path, count, core in found
+        ],
+        # MAME folders pre-checked; FBNeo ones optional (two zip cores = Kodi asks every time).
+        preselect=[i for i, (_, _, core) in enumerate(found) if core == MAME_CORE] or [0],
+        useDetails=True
+    )
+    if not chosen:
+        return
+
+    progress = xbmcgui.DialogProgress()
+    progress.create("Giochi arcade", "Installazione emulatori...")
+    results, sources_added, cores_done = [], False, {}
+    for step, index in enumerate(chosen):
+        path, count, (core_id, core_name) = found[index]
+        progress.update(int(step * 80 / len(chosen)), f"Installazione {core_name}...")
+        if core_id not in cores_done:
+            cores_done[core_id] = install_and_wait(core_id)
+        if not cores_done[core_id]:
+            results.append(f"[COLOR {C_DANGER}]✗[/COLOR] {core_name} non installato")
+            continue
+        folder_name = os.path.basename(path.rstrip("\\/")) or path
+        source_path = path.rstrip("\\/") + os.sep
+        try:
+            sources_added = add_game_source(f"Arcade ({folder_name})", source_path) or sources_added
+            results.append(f"[COLOR {C_OK}]✓[/COLOR] {folder_name}: {count} giochi con {core_name}")
+        except Exception as exc:
+            xbmc.log(f"[script.auto.repos] Sorgente giochi {source_path} non aggiunta: {exc}", xbmc.LOGERROR)
+            results.append(f"[COLOR {C_DANGER}]✗[/COLOR] Sorgente {source_path} non aggiunta")
+
+    progress.update(90, "Giochi nella home...")
+    xbmc.executebuiltin("Skin.Reset(HomeMenuNoGamesButton)")
+    progress.close()
+
+    note = ""
+    if len([c for c in cores_done if cores_done[c]]) > 1:
+        note = ("\n[COLOR " + C_MUTED + "]Con più emulatori, al primo avvio di un gioco Kodi chiede quale usare.[/COLOR]")
+    if sources_added and dialog.yesno(
+        "Giochi arcade",
+        "\n".join(results) + note + "\n\nKodi deve riavviarsi per mostrare le nuove cartelle in Giochi. Riavviare ora?"
+    ):
+        xbmc.executebuiltin("RestartApp")
+    elif not sources_added:
+        dialog.ok("Giochi arcade", "\n".join(results) + note)
+
+
 def optimize_settings(dialog):
     chosen = dialog.multiselect(
         "Impostazioni consigliate da applicare",
@@ -1251,12 +1523,20 @@ def main():
             "World Live TV + IPTV Simple Client con la lista DTT già impostata",
             "DefaultAddonPVRClient.png"
         ),
+        make_item(
+            "[B]Giochi arcade (MAME)[/B]",
+            "Installa gli emulatori e collega la tua cartella delle ROM",
+            "DefaultAddonGame.png"
+        ),
     ]
 
     while True:
         choice = dialog.select(ADDON_NAME, menu, useDetails=True)
         if choice < 0:
             return
+        if choice == 8:
+            configure_arcade(dialog)
+            continue
         if choice == 7:
             configure_live_tv(dialog)
             continue

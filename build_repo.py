@@ -1,13 +1,14 @@
 import os
 import re
 import hashlib
+import shutil
 import zipfile
 import argparse
 import xml.etree.ElementTree as ET
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 ADDON_DIRS = ["repository.auto.repos", "script.auto.repos"]
-EXCLUDED_NAMES = {"__pycache__", ".git", ".DS_Store", "Thumbs.db"}
+EXCLUDED_NAMES = {"__pycache__", ".git", ".DS_Store", "Thumbs.db", "index.html"}
 
 
 def get_addon_metadata(addon_folder):
@@ -53,6 +54,19 @@ def build_zip_for_addon(addon_folder, addon_id, version, base_url):
                     zf.write(full_path, rel_path)
 
     print(f"Creato pacchetto: {addon_folder}/{zip_name}")
+    return zip_name
+
+
+def write_index(folder, entries):
+    """Write an index.html with plain links, so Kodi's File manager can browse
+    the folder when the site is added as a source."""
+    links = "\n".join(f'<a href="{name}">{name}</a><br>' for name in entries)
+    html = (
+        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>Index</title></head>\n"
+        f"<body>\n{links}\n</body></html>\n"
+    )
+    with open(os.path.join(folder, "index.html"), "w", encoding="utf-8") as f:
+        f.write(html)
 
 
 def main():
@@ -65,14 +79,25 @@ def main():
     args = parser.parse_args()
 
     addons_xml_entries = []
+    built_zips = {}
 
     for folder in ADDON_DIRS:
         addon_id, version, raw_xml = get_addon_metadata(folder)
         if args.base_url:
             raw_xml = replace_base_url(raw_xml, args.base_url)
 
-        build_zip_for_addon(folder, addon_id, version, args.base_url)
+        built_zips[folder] = build_zip_for_addon(folder, addon_id, version, args.base_url)
         addons_xml_entries.append(raw_xml)
+        write_index(os.path.join(ROOT_DIR, folder), [built_zips[folder]])
+
+    # The repository ZIP is also copied to the root, so "Installa da file zip"
+    # finds it right away when the site is added as a source in Kodi.
+    repo_zip = built_zips["repository.auto.repos"]
+    shutil.copyfile(
+        os.path.join(ROOT_DIR, "repository.auto.repos", repo_zip),
+        os.path.join(ROOT_DIR, repo_zip)
+    )
+    write_index(ROOT_DIR, [repo_zip] + [f"{folder}/" for folder in ADDON_DIRS])
 
     addons_xml_content = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<addons>\n'
     addons_xml_content += "\n".join(addons_xml_entries)

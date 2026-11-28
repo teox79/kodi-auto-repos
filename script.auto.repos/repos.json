@@ -33,7 +33,8 @@
       "zip_pattern": "href=[\"']([^\"']*repository\\.wltv[^\"']*\\.zip)[\"']",
       "direct_zip_url": "",
       "suggested_addons": [
-        {"id": "plugin.video.worldlivetv", "label": "WorldLiveTV (Canali TV Live Italia e Mondo)"}
+        {"id": "plugin.video.wltvhelper", "label": "World Live TV (Canali TV Live Italia e Mondo)"},
+        {"id": "inputstream.adaptive", "label": "InputStream Adaptive (necessario per i canali live in streaming)"}
       ]
     },
     {

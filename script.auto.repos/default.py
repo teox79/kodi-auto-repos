@@ -16,6 +16,18 @@ ADDON_PATH = xbmcvfs.translatePath(ADDON.getAddonInfo("path"))
 CONFIG_FILE = os.path.join(ADDON_PATH, "repos.json")
 ADDON_PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
 MANAGED_ADDONS_FILE = os.path.join(ADDON_PROFILE, "wizard_managed_addons.json")
+ADDON_NAME = ADDON.getAddonInfo("name")
+ICON = os.path.join(ADDON_PATH, "resources", "icon.png")
+ICON_CACHE = os.path.join(ADDON_PROFILE, "icons")
+DATABASE_PATH = xbmcvfs.translatePath("special://database/")
+
+# Palette (Kodi ARGB names/hex)
+C_ACCENT = "FF12A0C7"
+C_OK = "FF7CC47F"
+C_UPDATE = "FFF2B544"
+C_NEW = "FF6FB7FF"
+C_DANGER = "FFE5604D"
+C_MUTED = "FF9A9A9A"
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Kodi/21.0"
 ADDONS_PATH = xbmcvfs.translatePath("special://home/addons/")
@@ -56,7 +68,8 @@ DEFAULT_CATALOG = [
         "zip_pattern": r'href=["\']([^"\']*repository\.wltv[^"\']*\.zip)["\']',
         "direct_zip_url": "",
         "suggested_addons": [
-            {"id": "plugin.video.worldlivetv", "label": "WorldLiveTV (Canali TV Live Italia e Mondo)"}
+            {"id": "plugin.video.wltvhelper", "label": "World Live TV (Canali TV Live Italia e Mondo)"},
+            {"id": "inputstream.adaptive", "label": "InputStream Adaptive (necessario per i canali live in streaming)"}
         ]
     },
     {
@@ -83,6 +96,18 @@ DEFAULT_CATALOG = [
             {"id": "plugin.video.dregs", "label": "Dregs AIO (Film, Serie, Documentari e Live)"},
             {"id": "plugin.video.seren", "label": "Seren (Streaming ad alte prestazioni per account Debrid)"}
         ]
+    },
+    {
+        "key": "vavoo",
+        "name": "Vavoo",
+        "desc": "Repository all-in-one internazionale (Real-Debrid / Trakt)",
+        "source_url": "https://repo.vavoo.to/",
+        "repo_dir": "https://repo.vavoo.to/",
+        "zip_pattern": r'href=["\']([^"\']*repository\.vavoo[^"\']*\.zip)["\']',
+        "direct_zip_url": "",
+        "suggested_addons": [
+            {"id": "plugin.video.vavoo", "label": "Vavoo"},
+        ]
     }
 ]
 
@@ -98,11 +123,22 @@ def get_installed_addon_version(addon_id):
     if not addon_id:
         return None
     xml_path = os.path.join(ADDONS_PATH, addon_id, "addon.xml")
-    if not os.path.exists(xml_path):
-        return None
+    if os.path.exists(xml_path):
+        try:
+            return ET.parse(xml_path).getroot().attrib.get("version")
+        except Exception:
+            pass
+    # Some ZIPs (e.g. S4Me-installer.zip) unpack into a folder whose name differs
+    # from the add-on id, so fall back to Kodi's own index (includes disabled add-ons).
+    payload = {
+        "jsonrpc": "2.0",
+        "method": "Addons.GetAddonDetails",
+        "params": {"addonid": addon_id, "properties": ["version"]},
+        "id": 1
+    }
     try:
-        root = ET.parse(xml_path).getroot()
-        return root.attrib.get("version")
+        response = json.loads(xbmc.executeJSONRPC(json.dumps(payload)))
+        return response.get("result", {}).get("addon", {}).get("version")
     except Exception:
         return None
 
@@ -357,34 +393,155 @@ def inspect_remote_zip(repo, progress_callback=None):
                 addon_root = ET.fromstring(xml_data)
                 addon_id = addon_root.attrib.get("id")
                 remote_version = addon_root.attrib.get("version")
+                try:
+                    cache_icon_from_zip(zf, addon_root, member.split("/", 1)[0])
+                except Exception as exc:
+                    xbmc.log(f"[script.auto.repos] Icona non salvata per {addon_id}: {exc}", xbmc.LOGWARNING)
                 break
 
     return local_zip, addon_id, remote_version
 
 
+def remote_addon_icons(addon_ids):
+    """Icon URLs Kodi cached from enabled repositories (Addons*.db, read-only)."""
+    icons = {}
+    wanted = [aid for aid in addon_ids if aid]
+    if not wanted:
+        return icons
+    try:
+        import glob
+        import sqlite3
+        dbs = glob.glob(os.path.join(DATABASE_PATH, "Addons*.db"))
+        if not dbs:
+            return icons
+        db = max(dbs, key=lambda p: int(re.sub(r"\D", "", os.path.basename(p)) or 0))
+        conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=2)
+        try:
+            marks = ",".join("?" * len(wanted))
+            rows = conn.execute(
+                f"SELECT addonID, version, metadata FROM addons WHERE addonID IN ({marks})", wanted
+            ).fetchall()
+        finally:
+            conn.close()
+        best = {}
+        for addon_id, version, metadata in rows:
+            try:
+                meta = json.loads(metadata)
+            except Exception:
+                continue
+            icon = meta.get("icon") or (meta.get("art") or {}).get("icon")
+            if icon and parse_version_tuple(version) >= best.get(addon_id, (-1,)):
+                best[addon_id] = parse_version_tuple(version)
+                icons[addon_id] = icon
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Icone remote non disponibili: {exc}", xbmc.LOGWARNING)
+    return icons
+
+
+def custom_icon(value):
+    """Logo set by hand in the catalog: URL or file name inside resources/."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    if value.lower().startswith(("http://", "https://", "special://")):
+        return value
+    path = os.path.join(ADDON_PATH, "resources", value)
+    return path if os.path.exists(path) else None
+
+
+def addon_icon(addon_id, remote_icons=None, override=None):
+    """Logo of an add-on: catalog override, installed copy, cached from its ZIP,
+    Kodi repo index, wizard icon."""
+    forced = custom_icon(override)
+    if forced:
+        return forced
+    if addon_id:
+        for name in ("icon.png", "resources/icon.png", "icon.jpg", "resources/icon.jpg"):
+            path = os.path.join(ADDONS_PATH, addon_id, name)
+            if os.path.exists(path):
+                return path
+        kodi_icon = xbmc.getInfoLabel(f"System.AddonIcon({addon_id})")
+        if kodi_icon:
+            return kodi_icon
+        cached = os.path.join(ICON_CACHE, f"{addon_id}.png")
+        if os.path.exists(cached):
+            return cached
+        if remote_icons and remote_icons.get(addon_id):
+            return remote_icons[addon_id]
+    return ICON
+
+
+def cache_icon_from_zip(zf, addon_root, addon_dir):
+    """Save the add-on logo contained in a downloaded ZIP to ICON_CACHE."""
+    addon_id = addon_root.attrib.get("id")
+    if not addon_id:
+        return
+    rel = addon_root.findtext(".//assets/icon") or "icon.png"
+    member = f"{addon_dir}/{rel.strip()}"
+    try:
+        data = zf.read(member)
+    except KeyError:
+        return
+    os.makedirs(ICON_CACHE, exist_ok=True)
+    with open(os.path.join(ICON_CACHE, f"{addon_id}.png"), "wb") as out:
+        out.write(data)
+
+
+def make_item(label, label2="", icon=None):
+    item = xbmcgui.ListItem(label=label, label2=label2, offscreen=True)
+    item.setArt({"icon": icon or ICON, "thumb": icon or ICON})
+    return item
+
+
+def notify(heading, message, time_ms=3500):
+    xbmcgui.Dialog().notification(heading, message, ICON, time_ms)
+
+
 def check_repo_status(catalog):
     statuses = []
-    for repo in catalog:
-        known_id = repo.get("addon_id")
-        local_ver = get_installed_addon_version(known_id) if known_id else None
+    bg = xbmcgui.DialogProgressBG()
+    bg.create(ADDON_NAME, "Controllo aggiornamenti repository...")
+    try:
+        for index, repo in enumerate(catalog):
+            name = repo.get("name", "Repo")
+            bg.update(int(index * 100 / max(1, len(catalog))), ADDON_NAME, f"Controllo {name}...")
+            known_id = repo.get("addon_id")
+            local_ver = get_installed_addon_version(known_id) if known_id else None
 
-        badge = ""
-        if local_ver:
-            try:
-                _, _, remote_ver = inspect_remote_zip(repo)
-                if remote_ver and parse_version_tuple(remote_ver) > parse_version_tuple(local_ver):
-                    badge = f"[COLOR lime][AGG. {local_ver} -> {remote_ver}][/COLOR] "
-                else:
-                    badge = f"[COLOR gray][OK v{local_ver}][/COLOR] "
-            except Exception:
-                badge = f"[COLOR gray][v{local_ver}][/COLOR] "
+            has_update = False
+            if not local_ver:
+                status = f"[COLOR {C_NEW}]Nuovo[/COLOR]"
+                cached = known_id and os.path.exists(os.path.join(ICON_CACHE, f"{known_id}.png"))
+                if not cached and not custom_icon(repo.get("icon")):
+                    # Download the repo ZIP once to learn its id and cache its logo.
+                    try:
+                        _, zip_id, _ = inspect_remote_zip(repo)
+                        if zip_id:
+                            repo["addon_id"] = known_id = zip_id
+                    except Exception as exc:
+                        xbmc.log(f"[script.auto.repos] Logo non disponibile per {name}: {exc}", xbmc.LOGWARNING)
+            else:
+                try:
+                    _, _, remote_ver = inspect_remote_zip(repo)
+                    if remote_ver and parse_version_tuple(remote_ver) > parse_version_tuple(local_ver):
+                        has_update = True
+                        status = f"[COLOR {C_UPDATE}]Aggiornamento {local_ver} → {remote_ver}[/COLOR]"
+                    else:
+                        status = f"[COLOR {C_OK}]Installato v{local_ver}[/COLOR]"
+                except Exception:
+                    status = f"[COLOR {C_MUTED}]Installato v{local_ver} (verifica non riuscita)[/COLOR]"
 
-        label = f"{badge}[B]{repo.get('name', 'Repo')}[/B] - {repo.get('desc', '')}"
-        statuses.append({
-            "label": label,
-            "local_ver": local_ver,
-            "has_update": "[AGG." in badge
-        })
+            statuses.append({
+                "item": make_item(
+                    f"[B]{name}[/B]",
+                    f"{status}  [COLOR {C_MUTED}]·  {repo.get('desc', '')}[/COLOR]",
+                    addon_icon(known_id, override=repo.get("icon"))
+                ),
+                "local_ver": local_ver,
+                "has_update": has_update
+            })
+    finally:
+        bg.close()
     return statuses
 
 
@@ -436,6 +593,28 @@ def enable_addon(addon_id):
     return set_addon_enabled(addon_id, True)
 
 
+def enable_addons_when_indexed(addon_ids, timeout_ms=15000, step_ms=500):
+    """Kodi registers add-ons extracted by hand as DISABLED, and only after
+    UpdateLocalAddons has indexed them. Retry until each one can be enabled."""
+    pending = [aid for aid in dict.fromkeys(addon_ids) if aid]
+    waited = 0
+    while pending and waited <= timeout_ms:
+        still_pending = []
+        for addon_id in pending:
+            try:
+                enable_addon(addon_id)
+                xbmc.log(f"[script.auto.repos] Abilitato {addon_id}", xbmc.LOGINFO)
+            except Exception:
+                still_pending.append(addon_id)
+        pending = still_pending
+        if pending:
+            xbmc.sleep(step_ms)
+            waited += step_ms
+    for addon_id in pending:
+        xbmc.log(f"[script.auto.repos] Impossibile abilitare {addon_id} entro {timeout_ms} ms", xbmc.LOGERROR)
+    return pending
+
+
 def cleanup_managed_addons(dialog):
     candidates = {
         item["id"]: item
@@ -480,6 +659,231 @@ def cleanup_managed_addons(dialog):
         xbmc.executebuiltin("ActivateWindow(AddonBrowser,addons://user/)")
 
 
+ITALIAN_LANGUAGE_ADDON = "resource.language.it_it"
+ITALIAN_SETTINGS = [
+    ("locale.language", ITALIAN_LANGUAGE_ADDON),
+    ("locale.country", "Italia"),
+    ("locale.audiolanguage", "Italian"),
+    ("locale.subtitlelanguage", "Italian"),
+    ("locale.keyboardlayouts", ["Italian QWERTY"]),
+]
+
+
+def set_kodi_setting(setting, value):
+    payload = {
+        "jsonrpc": "2.0",
+        "method": "Settings.SetSettingValue",
+        "params": {"setting": setting, "value": value},
+        "id": 1
+    }
+    response = json.loads(xbmc.executeJSONRPC(json.dumps(payload)))
+    if "error" in response:
+        raise RuntimeError(response["error"].get("message", "errore sconosciuto"))
+
+
+def configure_italian(dialog):
+    if not dialog.yesno(
+        "Configura Kodi in italiano",
+        "Verranno impostati:\n"
+        "• lingua dell'interfaccia e formati regionali italiani\n"
+        "• audio e sottotitoli preferiti in italiano\n"
+        "• tastiera italiana (QWERTY)"
+    ):
+        return
+
+    if not xbmc.getCondVisibility(f"System.HasAddon({ITALIAN_LANGUAGE_ADDON})"):
+        notify(ADDON_NAME, "Installazione del pacchetto lingua italiano...")
+        xbmc.executebuiltin(f"InstallAddon({ITALIAN_LANGUAGE_ADDON})", True)
+        waited = 0
+        while not xbmc.getCondVisibility(f"System.HasAddon({ITALIAN_LANGUAGE_ADDON})") and waited < 90000:
+            xbmc.sleep(500)
+            waited += 500
+        if not xbmc.getCondVisibility(f"System.HasAddon({ITALIAN_LANGUAGE_ADDON})"):
+            dialog.ok(
+                f"[COLOR {C_DANGER}]Lingua non installata[/COLOR]",
+                "Non sono riuscito a installare il pacchetto lingua italiano.\n"
+                "Controlla la connessione e che il repository ufficiale di Kodi sia abilitato."
+            )
+            return
+
+    failed = []
+    # Language last: changing it reloads the skin.
+    for setting, value in ITALIAN_SETTINGS[1:] + ITALIAN_SETTINGS[:1]:
+        try:
+            set_kodi_setting(setting, value)
+        except Exception as exc:
+            xbmc.log(f"[script.auto.repos] Impostazione {setting} non applicata: {exc}", xbmc.LOGWARNING)
+            failed.append(setting)
+
+    if failed:
+        dialog.ok(ADDON_NAME, "Kodi è in italiano, ma alcune impostazioni non sono state applicate:\n" + ", ".join(failed))
+    else:
+        notify("Kodi in italiano", "Configurazione completata.", 4000)
+
+
+HOME_SECTIONS = [
+    # (Estuary skin bool, label, icon, hidden by default)
+    ("HomeMenuNoMovieButton", "Film", "DefaultMovies.png", False),
+    ("HomeMenuNoTVShowButton", "Serie TV", "DefaultTVShows.png", False),
+    ("HomeMenuNoMusicButton", "Musica", "DefaultMusicAlbums.png", True),
+    ("HomeMenuNoMusicVideoButton", "Video musicali", "DefaultMusicVideos.png", True),
+    ("HomeMenuNoTVButton", "TV", "DefaultTVShows.png", False),
+    ("HomeMenuNoRadioButton", "Radio", "DefaultMusicSongs.png", True),
+    ("HomeMenuNoGamesButton", "Giochi", "DefaultAddonGame.png", True),
+    ("HomeMenuNoProgramsButton", "Add-on", "DefaultAddon.png", False),
+    ("HomeMenuNoPicturesButton", "Immagini", "DefaultPicture.png", False),
+    ("HomeMenuNoVideosButton", "Video", "DefaultVideo.png", False),
+    ("HomeMenuNoFavButton", "Preferiti", "DefaultFavourites.png", False),
+    ("HomeMenuNoWeatherButton", "Meteo", "DefaultAddonWeather.png", True),
+]
+
+
+def customize_home(dialog):
+    if xbmc.getSkinDir() != "skin.estuary":
+        dialog.ok(
+            "Personalizza la home",
+            "Questa funzione è disponibile solo con la skin predefinita Estuary.\n"
+            f"Skin attuale: {xbmc.getSkinDir()}"
+        )
+        return
+
+    first_time = not xbmc.getCondVisibility("Skin.HasSetting(AutoReposHomeConfigured)")
+    preselect = []
+    for index, (setting, _, _, default_hidden) in enumerate(HOME_SECTIONS):
+        hidden = xbmc.getCondVisibility(f"Skin.HasSetting({setting})")
+        if hidden or (first_time and default_hidden):
+            preselect.append(index)
+
+    chosen = dialog.multiselect(
+        "Sezioni da NASCONDERE nella home",
+        [make_item(f"[B]{label}[/B]", "", icon) for _, label, icon, _ in HOME_SECTIONS],
+        preselect=preselect,
+        useDetails=True
+    )
+    if chosen is None:
+        return
+
+    for index, (setting, _, _, _) in enumerate(HOME_SECTIONS):
+        if index in chosen:
+            xbmc.executebuiltin(f"Skin.SetBool({setting})")
+        else:
+            xbmc.executebuiltin(f"Skin.Reset({setting})")
+    xbmc.executebuiltin("Skin.SetBool(AutoReposHomeConfigured)")
+    notify("Home aggiornata", f"{len(chosen)} sezioni nascoste.")
+
+
+def set_first_accepted(setting, values):
+    """Set the first value Kodi accepts (option lists differ between versions)."""
+    last_exc = None
+    for value in values:
+        try:
+            set_kodi_setting(setting, value)
+            return value
+        except Exception as exc:
+            last_exc = exc
+    raise RuntimeError(f"{setting}: {last_exc}")
+
+
+def _opt_unknown_sources(dialog):
+    set_kodi_setting("addons.unknownsources", True)
+    set_kodi_setting("addons.updatemode", 1)  # updates from any repository
+
+
+def _opt_cache(dialog):
+    set_kodi_setting("filecache.buffermode", 4)  # all network filesystems (default)
+    set_first_accepted("filecache.memorysize", [128, 96, 64])
+    set_first_accepted("filecache.readfactor", [1000, 800, 500])
+
+
+def _opt_subtitles(dialog):
+    set_kodi_setting("subtitles.languages", ["Italian", "English"])
+
+
+def _opt_refresh_rate(dialog):
+    set_kodi_setting("videoplayer.adjustrefreshrate", 2)  # on start/stop
+
+
+def _opt_remote(dialog):
+    password = dialog.input(
+        "Password per il telecomando (utente: kodi)",
+        type=xbmcgui.INPUT_ALPHANUM,
+        option=xbmcgui.ALPHANUM_HIDE_INPUT
+    ).strip()
+    if not password:
+        raise RuntimeError("password non inserita")
+    # Credentials first, so Kodi does not prompt when the server starts.
+    set_kodi_setting("services.webserverauthentication", True)
+    set_kodi_setting("services.webserverusername", "kodi")
+    set_kodi_setting("services.webserverpassword", password)
+    set_kodi_setting("services.webserver", True)
+    set_kodi_setting("services.zeroconf", True)
+    set_kodi_setting("services.esenabled", True)
+    set_kodi_setting("services.esallinterfaces", True)
+
+
+def _opt_no_gui_sounds(dialog):
+    set_kodi_setting("audiooutput.guisoundmode", 0)  # never
+
+
+def _opt_screensaver(dialog):
+    set_kodi_setting("screensaver.mode", "screensaver.xbmc.builtin.black")
+    set_kodi_setting("screensaver.time", 10)
+
+
+OPTIMIZATIONS = [
+    # (label, description, icon, preselected, apply)
+    ("Sorgenti sconosciute e aggiornamenti automatici",
+     "Permette ZIP esterni e aggiorna gli add-on da tutti i repository",
+     "DefaultAddonRepository.png", True, _opt_unknown_sources),
+    ("Buffer di rete più grande",
+     "128 MB di cache e lettura anticipata: meno blocchi in streaming",
+     "DefaultNetwork.png", True, _opt_cache),
+    ("Sottotitoli scaricati in italiano",
+     "Cerca prima in italiano, poi in inglese",
+     "DefaultSubtitles.png", True, _opt_subtitles),
+    ("Adatta frequenza dello schermo al video",
+     "Consigliato solo se Kodi è collegato a una TV (evita scatti a 24 fps)",
+     "DefaultVideo.png", False, _opt_refresh_rate),
+    ("Controllo da telefono (Kore / Yatse)",
+     "Attiva server web e controllo remoto: ti chiederà una password",
+     "DefaultNetwork.png", False, _opt_remote),
+    ("Disattiva i suoni dei menu",
+     "Niente clic a ogni movimento nell'interfaccia",
+     "DefaultAudio.png", True, _opt_no_gui_sounds),
+    ("Salvaschermo nero dopo 10 minuti",
+     "Schermo nero invece della semplice attenuazione",
+     "DefaultAddonScreensaver.png", True, _opt_screensaver),
+]
+
+
+def optimize_settings(dialog):
+    chosen = dialog.multiselect(
+        "Impostazioni consigliate da applicare",
+        [
+            make_item(f"[B]{label}[/B]", f"[COLOR {C_MUTED}]{desc}[/COLOR]", icon)
+            for label, desc, icon, _, _ in OPTIMIZATIONS
+        ],
+        preselect=[i for i, opt in enumerate(OPTIMIZATIONS) if opt[3]],
+        useDetails=True
+    )
+    if not chosen:
+        return
+
+    applied, failed = [], []
+    for index in chosen:
+        label, _, _, _, apply = OPTIMIZATIONS[index]
+        try:
+            apply(dialog)
+            applied.append(label)
+        except Exception as exc:
+            xbmc.log(f"[script.auto.repos] Ottimizzazione '{label}' non applicata: {exc}", xbmc.LOGWARNING)
+            failed.append(f"{label} ({exc})")
+
+    lines = [f"[COLOR {C_OK}]✓[/COLOR] {label}" for label in applied]
+    lines += [f"[COLOR {C_DANGER}]✗[/COLOR] {label}" for label in failed]
+    dialog.ok("Impostazioni applicate" if not failed else "Impostazioni applicate in parte", "\n".join(lines))
+
+
 def get_kodi_addon_versions():
     payload = {
         "jsonrpc": "2.0",
@@ -504,39 +908,74 @@ def main():
     dialog = xbmcgui.Dialog()
     catalog, is_custom_json = load_catalog()
 
+    menu = [
+        make_item(
+            f"[B][COLOR {C_ACCENT}]Installa o aggiorna repository[/COLOR][/B]",
+            "Scegli i repository, poi gli add-on video consigliati",
+            "DefaultAddonRepository.png"
+        ),
+        make_item(
+            "[B]Aggiungi un nuovo repository[/B]",
+            "Inserisci nome e URL: verrà salvato nel catalogo",
+            "DefaultAddSource.png"
+        ),
+        make_item(
+            f"[B][COLOR {C_DANGER}]Pulisci add-on del wizard[/COLOR][/B]",
+            "Apre I miei add-on di Kodi per disinstallarli",
+            "DefaultIconWarning.png"
+        ),
+        make_item(
+            "[B]Configura Kodi in italiano[/B]",
+            "Lingua, formati regionali, audio, sottotitoli e tastiera",
+            "DefaultAddonLanguage.png"
+        ),
+        make_item(
+            "[B]Personalizza la home[/B]",
+            "Nascondi le sezioni che non usi (Musica, Radio, Giochi, Meteo...)",
+            "DefaultAddonSkin.png"
+        ),
+        make_item(
+            "[B]Ottimizza impostazioni[/B]",
+            "Buffer streaming, sottotitoli, telecomando, salvaschermo e altro",
+            "DefaultAddonProgram.png"
+        ),
+    ]
+
     while True:
-        statuses = check_repo_status(catalog)
-        repo_options = [
-            "[COLOR red][B][P] Pulisci add-on del wizard (disinstalla con Kodi)...[/B][/COLOR]",
-            "[COLOR yellow][B][+] Aggiungi nuovo repository al volo...[/B][/COLOR]"
-        ] + [s["label"] for s in statuses]
-
-        selected_indices = dialog.multiselect(
-            "1/2 - Seleziona Repository da installare o aggiornare",
-            repo_options,
-            preselect=list(range(2, len(repo_options)))
-        )
-
-        if not selected_indices:
-            dialog.notification("Wizard Annullato", "Nessun repository selezionato.", xbmcgui.NOTIFICATION_INFO, 3000)
+        choice = dialog.select(ADDON_NAME, menu, useDetails=True)
+        if choice < 0:
             return
-
-        if 0 in selected_indices:
+        if choice == 5:
+            optimize_settings(dialog)
+            continue
+        if choice == 4:
+            customize_home(dialog)
+            continue
+        if choice == 3:
+            configure_italian(dialog)
+            continue
+        if choice == 2:
             cleanup_managed_addons(dialog)
             return
-
-        if 1 in selected_indices:
+        if choice == 1:
             if prompt_new_repo(dialog, catalog):
                 is_custom_json = True
             continue
 
-        selected_repos = [catalog[i - 2] for i in selected_indices if i >= 2]
-        if not selected_repos:
-            return
+        statuses = check_repo_status(catalog)
+        selected_indices = dialog.multiselect(
+            "Passo 1 di 2 · Repository da installare o aggiornare",
+            [s["item"] for s in statuses],
+            preselect=[i for i, s in enumerate(statuses) if not s["local_ver"] or s["has_update"]],
+            useDetails=True
+        )
+        if not selected_indices:
+            continue
+        selected_repos = [catalog[i] for i in selected_indices]
         break
 
     progress = xbmcgui.DialogProgress()
-    progress.create("Controllo e Installazione Repository", "Aggiornamento Gestione File...")
+    progress.create(f"{ADDON_NAME} · Installazione repository", "Preparazione...")
 
     total = len(selected_repos)
 
@@ -554,6 +993,7 @@ def main():
     skipped_uptodate = 0
     errors = []
     catalog_changed = False
+    to_enable = []
 
     for idx, repo in enumerate(selected_repos):
         if progress.iscanceled():
@@ -576,7 +1016,7 @@ def main():
                 skipped_uptodate += 1
                 installed_repos.append(repo)
                 if addon_id:
-                    enable_addon(addon_id)
+                    to_enable.append(addon_id)
                 update_repo_progress(idx, 100, f"{repo_name}: già aggiornato.")
                 continue
 
@@ -594,10 +1034,10 @@ def main():
             installed_repos.append(repo)
             if local_ver:
                 updated_count += 1
+            if addon_id:
+                # Not indexed yet: enabled after UpdateLocalAddons below.
+                to_enable.append(addon_id)
             if addon_id and not local_ver:
-                # Kodi has not indexed a newly extracted add-on yet. Calling
-                # Addons.SetAddonEnabled here returns "Invalid params"; Kodi
-                # discovers and enables it in the UpdateLocalAddons pass below.
                 try:
                     record_managed_addon(addon_id, repo_name)
                 except Exception as exc:
@@ -616,6 +1056,10 @@ def main():
     progress.update(88, "Aggiornamento cataloghi Kodi...")
     xbmc.executebuiltin("UpdateLocalAddons")
     xbmc.sleep(1500)
+    progress.update(91, "Abilitazione repository...")
+    not_enabled = enable_addons_when_indexed(to_enable)
+    if not_enabled:
+        errors.extend(not_enabled)
     progress.update(94, "Aggiornamento repository Kodi...")
     xbmc.executebuiltin("UpdateAddonRepos")
     xbmc.sleep(3000)
@@ -625,8 +1069,10 @@ def main():
 
     if errors:
         dialog.ok(
-            "Attenzione",
-            f"Alcuni repository hanno riscontrato errori: {', '.join(errors)}.\nLe sorgenti sono comunque state salvate in Gestione File."
+            f"[COLOR {C_DANGER}]Alcuni passaggi non sono riusciti[/COLOR]",
+            "Problemi con: [B]" + ", ".join(errors) + "[/B]\n"
+            f"[COLOR {C_MUTED}]Le sorgenti sono state salvate comunque in Gestione File. "
+            "Dettagli nel file kodi.log.[/COLOR]"
         )
 
     kodi_versions = get_kodi_addon_versions()
@@ -646,7 +1092,9 @@ def main():
                 suggestions.append({
                     "repo_name": repo_name,
                     "id": addon_id,
-                    "label": f"[{repo_name}] {addon.get('label', addon_id)}",
+                    "name": addon.get("label", addon_id),
+                    "icon": addon.get("icon"),
+                    "status": f"[COLOR {C_NEW}]Da installare[/COLOR]",
                     "managed": get_installed_addon_version(addon_id) is None
                 })
                 preselected_addons.append(idx_pos)
@@ -658,51 +1106,59 @@ def main():
                     suggestions.append({
                         "repo_name": repo_name,
                         "id": addon_id,
-                        "label": f"[COLOR lime][AGG. {current_ver} -> {target_ver}][/COLOR] [{repo_name}] {addon.get('label', addon_id)}",
+                        "name": addon.get("label", addon_id),
+                        "icon": addon.get("icon"),
+                        "status": f"[COLOR {C_UPDATE}]Aggiornamento {current_ver} → {target_ver}[/COLOR]",
                         "managed": False
                     })
                     preselected_addons.append(idx_pos)
 
+    new_count = len(installed_repos) - updated_count - skipped_uptodate
+    summary = (
+        f"[COLOR {C_NEW}]●[/COLOR] Nuovi: [B]{new_count}[/B]    "
+        f"[COLOR {C_UPDATE}]●[/COLOR] Aggiornati: [B]{updated_count}[/B]    "
+        f"[COLOR {C_OK}]●[/COLOR] Già aggiornati: [B]{skipped_uptodate}[/B]"
+    )
+
     if not suggestions:
         dialog.ok(
-            "Tutto Aggiornato",
-            f"Controllo completato ({updated_count} repo aggiornati, {skipped_uptodate} già all'ultima versione).\nNessun nuovo add-on o aggiornamento da installare."
+            f"[COLOR {C_OK}]Tutto aggiornato[/COLOR]",
+            f"{summary}\n\n[COLOR {C_MUTED}]Nessun add-on video da installare o aggiornare.[/COLOR]"
         )
         return
 
+    remote_icons = remote_addon_icons([s["id"] for s in suggestions])
     chosen_addon_indices = dialog.multiselect(
-        "2/2 - Add-on Video da installare o aggiornare",
-        [s["label"] for s in suggestions],
-        preselect=preselected_addons
+        "Passo 2 di 2 · Add-on video da installare o aggiornare",
+        [
+            make_item(
+                f"[B]{s['name']}[/B]",
+                f"{s['status']}  [COLOR {C_MUTED}]·  da {s['repo_name']}  ·  {s['id']}[/COLOR]",
+                addon_icon(s["id"], remote_icons, s.get("icon"))
+            )
+            for s in suggestions
+        ],
+        preselect=preselected_addons,
+        useDetails=True
     )
 
     if not chosen_addon_indices:
-        dialog.ok("Completato", "Operazione terminata senza modifiche agli add-on video.")
+        dialog.ok(ADDON_NAME, f"{summary}\n\n[COLOR {C_MUTED}]Nessun add-on video modificato.[/COLOR]")
         return
 
     total_chosen = len(chosen_addon_indices)
     for position, idx in enumerate(chosen_addon_indices, start=1):
         target = suggestions[idx]
-        dialog.notification(
-            f"Add-on {position}/{total_chosen}",
-            f"Avvio installazione: {target['label']}",
-            xbmcgui.NOTIFICATION_INFO,
-            4000
-        )
+        notify(f"Add-on {position} di {total_chosen}", f"Installazione di {target['name']}...", 4000)
         xbmc.executebuiltin(f"InstallAddon({target['id']})")
         if target.get("managed"):
             try:
-                record_managed_addon(target["id"], target["label"])
+                record_managed_addon(target["id"], target["name"])
             except Exception as exc:
                 xbmc.log(f"[script.auto.repos] Errore registrazione add-on gestito {target['id']}: {exc}", xbmc.LOGERROR)
         xbmc.sleep(900)
 
-    dialog.notification(
-        "Operazione Avviata",
-        f"Avviata installazione/aggiornamento per {len(chosen_addon_indices)} add-on video.",
-        xbmcgui.NOTIFICATION_INFO,
-        4000
-    )
+    notify(ADDON_NAME, f"Avviata l'installazione di {total_chosen} add-on video.", 4000)
 
 
 if __name__ == "__main__":

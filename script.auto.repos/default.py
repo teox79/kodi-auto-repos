@@ -100,13 +100,13 @@ DEFAULT_CATALOG = [
     {
         "key": "vavoo",
         "name": "Vavoo",
-        "desc": "Repository all-in-one internazionale (Real-Debrid / Trakt)",
-        "source_url": "https://repo.vavoo.to/",
-        "repo_dir": "https://repo.vavoo.to/",
-        "zip_pattern": r'href=["\']([^"\']*repository\.vavoo[^"\']*\.zip)["\']',
+        "desc": "VAVOO.TO tramite Michaz Repository",
+        "source_url": "https://michaz1988.github.io/",
+        "repo_dir": "https://michaz1988.github.io/repo/repository.michaz/",
+        "zip_pattern": r'href=["\']([^"\']*repository\.michaz[^"\']*\.zip)["\']',
         "direct_zip_url": "",
         "suggested_addons": [
-            {"id": "plugin.video.vavoo", "label": "Vavoo"},
+            {"id": "plugin.video.vavooto", "label": "VAVOO.TO"}
         ]
     }
 ]

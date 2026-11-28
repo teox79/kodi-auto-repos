@@ -1309,9 +1309,36 @@ def scan_arcade_folders(root):
             has_bios = bool(stems & ARCADE_BIOS)
             if not ((has_bios and known >= 3) or known >= 10):
                 continue
-        core = FBNEO_CORE if name.startswith(("fbneo", "fba", "fbalpha", "finalburn", "neogeo")) else MAME_CORE
+        romset = detect_romset_format(folder, stems)
+        if name.startswith(("fbneo", "fba", "fbalpha", "finalburn", "neogeo")) or romset == "modern":
+            core = FBNEO_CORE
+        else:
+            core = MAME_CORE
         found.append((folder, len(archives), core))
     return found
+
+
+# Neo Geo / Capcom sets whose file names differ between MAME 0.78 and modern sets.
+ROMSET_PROBES = ["mslug", "3countb", "kof98", "aof", "samsho", "garou", "mslug2", "sf2", "ffight", "kof97"]
+MODERN_ROM_NAME = re.compile(r"^\d{3}-[a-z]{1,2}\d\.[a-z]{1,2}\d$|^sf2-\d+m\.\d[a-z]$", re.I)   # 043-c1.c1, sf2-1m.3a
+OLD_ROM_NAME = re.compile(r"^\d{3}-[a-z]{1,2}\d\.bin$|^sf2-\d+m\.bin$", re.I)                      # 043-c1.bin
+
+
+def detect_romset_format(folder, stems):
+    """'modern' (MAME 0.1xx+/FinalBurn Neo names), 'mame078' or None if unknown."""
+    for probe in ROMSET_PROBES:
+        if probe not in stems:
+            continue
+        try:
+            with zipfile.ZipFile(os.path.join(folder, probe + ".zip")) as zf:
+                names = [os.path.basename(n) for n in zf.namelist() if not n.endswith("/")]
+        except Exception:
+            continue
+        if any(MODERN_ROM_NAME.match(n) for n in names):
+            return "modern"
+        if any(OLD_ROM_NAME.match(n) for n in names):
+            return "mame078"
+    return None
 
 
 def add_game_source(name, path):
@@ -1367,8 +1394,10 @@ def configure_arcade(dialog):
                       "DefaultAddonGame.png")
             for path, count, core in found
         ],
-        # MAME folders pre-checked; FBNeo ones optional (two zip cores = Kodi asks every time).
-        preselect=[i for i, (_, _, core) in enumerate(found) if core == MAME_CORE] or [0],
+        # Prefer the folder built for FinalBurn Neo; otherwise every folder found.
+        preselect=[i for i, (path, _, _) in enumerate(found)
+                   if os.path.basename(path.rstrip("\\/")).lower().startswith(("fbneo", "fba", "finalburn"))]
+                  or list(range(len(found))),
         useDetails=True
     )
     if not chosen:
@@ -1394,6 +1423,17 @@ def configure_arcade(dialog):
             xbmc.log(f"[script.auto.repos] Sorgente giochi {source_path} non aggiunta: {exc}", xbmc.LOGERROR)
             results.append(f"[COLOR {C_DANGER}]✗[/COLOR] Sorgente {source_path} non aggiunta")
 
+    # An unused second zip core makes Kodi ask "which emulator?" on every game.
+    used_cores = {found[i][2][0] for i in chosen}
+    for core_id, core_name in (MAME_CORE, FBNEO_CORE):
+        if core_id not in used_cores and xbmc.getCondVisibility(f"System.HasAddon({core_id})") \
+                and any(cores_done.get(c) for c in used_cores):
+            try:
+                set_addon_enabled(core_id, False)
+                results.append(f"[COLOR {C_MUTED}]{core_name} disattivato: non serve a queste ROM[/COLOR]")
+            except Exception as exc:
+                xbmc.log(f"[script.auto.repos] {core_id} non disattivato: {exc}", xbmc.LOGWARNING)
+
     progress.update(90, "Giochi nella home...")
     xbmc.executebuiltin("Skin.Reset(HomeMenuNoGamesButton)")
     progress.close()
@@ -1408,6 +1448,56 @@ def configure_arcade(dialog):
         xbmc.executebuiltin("RestartApp")
     elif not sources_added:
         dialog.ok("Giochi arcade", "\n".join(results) + note)
+
+
+YOUTUBE_ADDON = "plugin.video.youtube"
+YOUTUBE_PORT_SETTING = "kodion.http.port"
+YOUTUBE_DEFAULT_PORT = 50152
+# Tried in order; Windows reserves (Hyper-V/WSL/Docker) ranges that change between reboots.
+YOUTUBE_PORT_CANDIDATES = [50152, 58152, 48152, 45152, 60152, 55152, 47152, 59152]
+
+
+def _port_status(port):
+    """'free', 'in_use' or 'forbidden' (WinError 10013 / EACCES: reserved by Windows)."""
+    import errno
+    import socket
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.bind(("127.0.0.1", port))
+        return "free"
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 10013 or exc.errno == errno.EACCES:
+            return "forbidden"
+        return "in_use"
+    finally:
+        sock.close()
+
+
+def fix_youtube_port(silent=True):
+    """YouTube's local playback server fails with 'WinError 10013' when its port
+    falls in a range Windows has reserved. Move it to a usable port."""
+    if not xbmc.getCondVisibility(f"System.HasAddon({YOUTUBE_ADDON})"):
+        return None
+    try:
+        addon = xbmcaddon.Addon(YOUTUBE_ADDON)
+        try:
+            current = int(addon.getSetting(YOUTUBE_PORT_SETTING) or YOUTUBE_DEFAULT_PORT)
+        except ValueError:
+            current = YOUTUBE_DEFAULT_PORT
+        if _port_status(current) != "forbidden":
+            return None  # free, or already used by YouTube's own server
+        new_port = next((p for p in YOUTUBE_PORT_CANDIDATES if p != current and _port_status(p) == "free"), None)
+        if not new_port:
+            xbmc.log(f"[script.auto.repos] Nessuna porta libera per YouTube (porta {current} riservata da Windows)", xbmc.LOGERROR)
+            return None
+        addon.setSetting(YOUTUBE_PORT_SETTING, str(new_port))
+        xbmc.log(f"[script.auto.repos] YouTube: porta {current} riservata da Windows, impostata {new_port}", xbmc.LOGINFO)
+        if not silent:
+            notify("YouTube", f"Porta {current} bloccata da Windows: ora uso la {new_port}.", 5000)
+        return new_port
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Correzione porta YouTube non riuscita: {exc}", xbmc.LOGWARNING)
+        return None
 
 
 def optimize_settings(dialog):
@@ -1480,6 +1570,7 @@ def get_available_addon_ids():
 
 def main():
     dialog = xbmcgui.Dialog()
+    fix_youtube_port(silent=False)
     catalog, is_custom_json = load_catalog()
 
     menu = [

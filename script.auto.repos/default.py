@@ -462,39 +462,22 @@ def cleanup_managed_addons(dialog):
             installed.append(item)
 
     if not installed:
-        dialog.ok("Pulisci installazioni wizard", "Non ci sono add-on installati e registrati dal wizard da disattivare.")
+        dialog.ok("Pulisci installazioni wizard", "Non ci sono add-on installati associati al wizard da rimuovere.")
         return
 
     labels = [f"{item.get('name', item['id'])} ({item['id']})" for item in installed]
-    chosen = dialog.multiselect("Disattiva add-on installati dal wizard", labels)
+    chosen = dialog.multiselect("Seleziona gli add-on del wizard da disinstallare", labels)
     if not chosen:
         return
 
     chosen_addons = [installed[index] for index in chosen]
-    names = "\n".join(item.get("name", item["id"]) for item in chosen_addons)
-    if not dialog.yesno("Conferma pulizia", f"Kodi disattiverà questi add-on, senza disinstallarli:\n\n{names}"):
-        return
-
-    progress = xbmcgui.DialogProgress()
-    progress.create("Pulisci installazioni wizard", "Avvio...")
-    errors = []
-    total = len(chosen_addons)
-    for index, item in enumerate(chosen_addons, start=1):
-        name = item.get("name", item["id"])
-        progress.update(int((index - 1) * 100 / total), f"Disattivazione {name} ({index}/{total})...")
-        try:
-            set_addon_enabled(item["id"], False)
-        except Exception as exc:
-            xbmc.log(f"[script.auto.repos] Errore disattivazione {item['id']}: {exc}", xbmc.LOGERROR)
-            errors.append(item["id"])
-
-    progress.update(100, "Pulizia completata.")
-    xbmc.sleep(500)
-    progress.close()
-    if errors:
-        dialog.ok("Pulizia parziale", f"Kodi non ha disattivato: {', '.join(errors)}")
-    else:
-        dialog.ok("Pulizia completata", f"Disattivati {total} add-on registrati dal wizard.")
+    target_lines = "\n".join(f"- {item.get('name', item['id'])} ({item['id']})" for item in chosen_addons)
+    if dialog.yesno(
+        "Disinstalla tramite Kodi",
+        f"Pulisci ha selezionato questi add-on associati al wizard:\n\n{target_lines}\n\n"
+        "Kodi aprirà I miei add-on. Seleziona ogni voce qui sopra e premi Disinstalla."
+    ):
+        xbmc.executebuiltin("ActivateWindow(AddonBrowser,addons://user/)")
 
 
 def get_kodi_addon_versions():
@@ -524,7 +507,7 @@ def main():
     while True:
         statuses = check_repo_status(catalog)
         repo_options = [
-            "[COLOR red][B][P] Pulisci add-on installati dal wizard...[/B][/COLOR]",
+            "[COLOR red][B][P] Pulisci add-on del wizard (disinstalla con Kodi)...[/B][/COLOR]",
             "[COLOR yellow][B][+] Aggiungi nuovo repository al volo...[/B][/COLOR]"
         ] + [s["label"] for s in statuses]
 

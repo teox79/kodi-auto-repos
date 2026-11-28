@@ -105,8 +105,13 @@ DEFAULT_CATALOG = [
         "repo_dir": "https://michaz1988.github.io/repo/repository.michaz/",
         "zip_pattern": r'href=["\']([^"\']*repository\.michaz[^"\']*\.zip)["\']',
         "direct_zip_url": "",
+        "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png",
         "suggested_addons": [
-            {"id": "plugin.video.vavooto", "label": "VAVOO.TO"}
+            {
+                "id": "plugin.video.vavooto",
+                "label": "VAVOO.TO",
+                "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png"
+            }
         ]
     }
 ]

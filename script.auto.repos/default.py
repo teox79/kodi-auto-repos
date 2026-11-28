@@ -594,13 +594,14 @@ def main():
             installed_repos.append(repo)
             if local_ver:
                 updated_count += 1
-            if addon_id:
-                enable_addon(addon_id)
-                if not local_ver:
-                    try:
-                        record_managed_addon(addon_id, repo_name)
-                    except Exception as exc:
-                        xbmc.log(f"[script.auto.repos] Errore registrazione add-on gestito {addon_id}: {exc}", xbmc.LOGERROR)
+            if addon_id and not local_ver:
+                # Kodi has not indexed a newly extracted add-on yet. Calling
+                # Addons.SetAddonEnabled here returns "Invalid params"; Kodi
+                # discovers and enables it in the UpdateLocalAddons pass below.
+                try:
+                    record_managed_addon(addon_id, repo_name)
+                except Exception as exc:
+                    xbmc.log(f"[script.auto.repos] Errore registrazione add-on gestito {addon_id}: {exc}", xbmc.LOGERROR)
             update_repo_progress(idx, 100, f"{repo_name}: installato.")
         except Exception as exc:
             xbmc.log(f"[script.auto.repos] Errore su {repo_name}: {exc}", xbmc.LOGERROR)

@@ -14,6 +14,8 @@ import xbmcvfs
 ADDON = xbmcaddon.Addon()
 ADDON_PATH = xbmcvfs.translatePath(ADDON.getAddonInfo("path"))
 CONFIG_FILE = os.path.join(ADDON_PATH, "repos.json")
+ADDON_PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo("profile"))
+MANAGED_ADDONS_FILE = os.path.join(ADDON_PROFILE, "wizard_managed_addons.json")
 
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Kodi/21.0"
 ADDONS_PATH = xbmcvfs.translatePath("special://home/addons/")
@@ -131,6 +133,34 @@ def save_catalog(catalog):
     os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump({"repositories": catalog}, f, indent=2, ensure_ascii=False)
+
+
+def load_managed_addons():
+    try:
+        with open(MANAGED_ADDONS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        addons = data.get("addons", [])
+        return addons if isinstance(addons, list) else []
+    except FileNotFoundError:
+        return []
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Errore lettura installazioni gestite: {exc}", xbmc.LOGERROR)
+        return []
+
+
+def save_managed_addons(addons):
+    os.makedirs(ADDON_PROFILE, exist_ok=True)
+    with open(MANAGED_ADDONS_FILE, "w", encoding="utf-8") as f:
+        json.dump({"addons": addons}, f, indent=2, ensure_ascii=False)
+
+
+def record_managed_addon(addon_id, name):
+    if not addon_id or addon_id == "script.auto.repos":
+        return
+    addons = load_managed_addons()
+    by_id = {item.get("id"): item for item in addons if isinstance(item, dict) and item.get("id")}
+    by_id[addon_id] = {"id": addon_id, "name": name or addon_id}
+    save_managed_addons(list(by_id.values()))
 
 
 def slugify_key(name):
@@ -389,14 +419,82 @@ def extract_zip(local_zip, progress_callback=None):
                 progress_callback(int(index * 100 / max(1, len(members))), member.filename)
 
 
-def enable_addon(addon_id):
+def set_addon_enabled(addon_id, enabled):
     payload = {
         "jsonrpc": "2.0",
         "method": "Addons.SetAddonEnabled",
-        "params": {"addonid": addon_id, "enabled": True},
+        "params": {"addonid": addon_id, "enabled": bool(enabled)},
         "id": 1
     }
-    xbmc.executeJSONRPC(json.dumps(payload))
+    response = json.loads(xbmc.executeJSONRPC(json.dumps(payload)))
+    if "error" in response:
+        raise RuntimeError(response["error"].get("message", "Kodi non ha modificato lo stato dell'add-on."))
+    return response.get("result") == "OK"
+
+
+def enable_addon(addon_id):
+    return set_addon_enabled(addon_id, True)
+
+
+def cleanup_managed_addons(dialog):
+    candidates = {
+        item["id"]: item
+        for item in load_managed_addons()
+        if isinstance(item, dict) and item.get("id")
+    }
+    catalog, _ = load_catalog()
+    for repo in catalog:
+        repo_addon_id = repo.get("addon_id")
+        if repo_addon_id:
+            candidates.setdefault(repo_addon_id, {"id": repo_addon_id, "name": repo.get("name", repo_addon_id)})
+        for addon in repo.get("suggested_addons", []):
+            addon_id = addon.get("id")
+            if addon_id:
+                candidates.setdefault(
+                    addon_id,
+                    {"id": addon_id, "name": addon.get("label", repo.get("name", addon_id))}
+                )
+
+    installed = []
+    for item in candidates.values():
+        addon_id = item.get("id")
+        if addon_id and addon_id != "script.auto.repos" and get_installed_addon_version(addon_id):
+            installed.append(item)
+
+    if not installed:
+        dialog.ok("Pulisci installazioni wizard", "Non ci sono add-on installati e registrati dal wizard da disattivare.")
+        return
+
+    labels = [f"{item.get('name', item['id'])} ({item['id']})" for item in installed]
+    chosen = dialog.multiselect("Disattiva add-on installati dal wizard", labels)
+    if not chosen:
+        return
+
+    chosen_addons = [installed[index] for index in chosen]
+    names = "\n".join(item.get("name", item["id"]) for item in chosen_addons)
+    if not dialog.yesno("Conferma pulizia", f"Kodi disattiverà questi add-on, senza disinstallarli:\n\n{names}"):
+        return
+
+    progress = xbmcgui.DialogProgress()
+    progress.create("Pulisci installazioni wizard", "Avvio...")
+    errors = []
+    total = len(chosen_addons)
+    for index, item in enumerate(chosen_addons, start=1):
+        name = item.get("name", item["id"])
+        progress.update(int((index - 1) * 100 / total), f"Disattivazione {name} ({index}/{total})...")
+        try:
+            set_addon_enabled(item["id"], False)
+        except Exception as exc:
+            xbmc.log(f"[script.auto.repos] Errore disattivazione {item['id']}: {exc}", xbmc.LOGERROR)
+            errors.append(item["id"])
+
+    progress.update(100, "Pulizia completata.")
+    xbmc.sleep(500)
+    progress.close()
+    if errors:
+        dialog.ok("Pulizia parziale", f"Kodi non ha disattivato: {', '.join(errors)}")
+    else:
+        dialog.ok("Pulizia completata", f"Disattivati {total} add-on registrati dal wizard.")
 
 
 def get_kodi_addon_versions():
@@ -426,13 +524,14 @@ def main():
     while True:
         statuses = check_repo_status(catalog)
         repo_options = [
+            "[COLOR red][B][P] Pulisci add-on installati dal wizard...[/B][/COLOR]",
             "[COLOR yellow][B][+] Aggiungi nuovo repository al volo...[/B][/COLOR]"
         ] + [s["label"] for s in statuses]
 
         selected_indices = dialog.multiselect(
             "1/2 - Seleziona Repository da installare o aggiornare",
             repo_options,
-            preselect=list(range(1, len(repo_options)))
+            preselect=list(range(2, len(repo_options)))
         )
 
         if not selected_indices:
@@ -440,11 +539,17 @@ def main():
             return
 
         if 0 in selected_indices:
+            cleanup_managed_addons(dialog)
+            return
+
+        if 1 in selected_indices:
             if prompt_new_repo(dialog, catalog):
                 is_custom_json = True
             continue
 
-        selected_repos = [catalog[i - 1] for i in selected_indices]
+        selected_repos = [catalog[i - 2] for i in selected_indices if i >= 2]
+        if not selected_repos:
+            return
         break
 
     progress = xbmcgui.DialogProgress()
@@ -508,6 +613,11 @@ def main():
                 updated_count += 1
             if addon_id:
                 enable_addon(addon_id)
+                if not local_ver:
+                    try:
+                        record_managed_addon(addon_id, repo_name)
+                    except Exception as exc:
+                        xbmc.log(f"[script.auto.repos] Errore registrazione add-on gestito {addon_id}: {exc}", xbmc.LOGERROR)
             update_repo_progress(idx, 100, f"{repo_name}: installato.")
         except Exception as exc:
             xbmc.log(f"[script.auto.repos] Errore su {repo_name}: {exc}", xbmc.LOGERROR)
@@ -552,7 +662,8 @@ def main():
                 suggestions.append({
                     "repo_name": repo_name,
                     "id": addon_id,
-                    "label": f"[{repo_name}] {addon.get('label', addon_id)}"
+                    "label": f"[{repo_name}] {addon.get('label', addon_id)}",
+                    "managed": get_installed_addon_version(addon_id) is None
                 })
                 preselected_addons.append(idx_pos)
             else:
@@ -563,7 +674,8 @@ def main():
                     suggestions.append({
                         "repo_name": repo_name,
                         "id": addon_id,
-                        "label": f"[COLOR lime][AGG. {current_ver} -> {target_ver}][/COLOR] [{repo_name}] {addon.get('label', addon_id)}"
+                        "label": f"[COLOR lime][AGG. {current_ver} -> {target_ver}][/COLOR] [{repo_name}] {addon.get('label', addon_id)}",
+                        "managed": False
                     })
                     preselected_addons.append(idx_pos)
 
@@ -594,6 +706,11 @@ def main():
             4000
         )
         xbmc.executebuiltin(f"InstallAddon({target['id']})")
+        if target.get("managed"):
+            try:
+                record_managed_addon(target["id"], target["label"])
+            except Exception as exc:
+                xbmc.log(f"[script.auto.repos] Errore registrazione add-on gestito {target['id']}: {exc}", xbmc.LOGERROR)
         xbmc.sleep(900)
 
     dialog.notification(

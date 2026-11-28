@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="script.auto.repos" name="Auto Repo &amp; Addon Wizard" version="1.1.2" provider-name="Custom">
+<addon id="script.auto.repos" name="Auto Repo &amp; Addon Wizard" version="1.1.3" provider-name="Custom">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
     </requires>
@@ -8,7 +8,7 @@
     </extension>
     <extension point="xbmc.addon.metadata">
         <summary lang="it_IT">Menu interattivo per repository, suggerimenti add-on e controllo aggiornamenti</summary>
-        <description lang="it_IT">Permette di selezionare o aggiungere repository, installare add-on video suggeriti e verificare aggiornamenti.</description>
+        <description lang="it_IT">Gestisce repository e add-on video, controlla gli aggiornamenti e disattiva le installazioni registrate dal wizard.</description>
         <assets>
             <icon>resources/icon.png</icon>
             <fanart>resources/fanart.png</fanart>

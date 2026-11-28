@@ -86,19 +86,6 @@ DEFAULT_CATALOG = [
         ]
     },
     {
-        "key": "dregs",
-        "name": "Dregs",
-        "desc": "Repository all-in-one internazionale (Real-Debrid / Trakt)",
-        "source_url": "https://dregs1.github.io/",
-        "repo_dir": "https://dregs1.github.io/",
-        "zip_pattern": r'href=["\']([^"\']*repository\.dregs[^"\']*\.zip)["\']',
-        "direct_zip_url": "",
-        "suggested_addons": [
-            {"id": "plugin.video.dregs", "label": "Dregs AIO (Film, Serie, Documentari e Live)"},
-            {"id": "plugin.video.seren", "label": "Seren (Streaming ad alte prestazioni per account Debrid)"}
-        ]
-    },
-    {
         "key": "vavoo",
         "name": "Vavoo",
         "desc": "VAVOO.TO tramite Michaz Repository (richiede ResolveURL da Gujal)",

@@ -34,7 +34,8 @@
       "direct_zip_url": "",
       "suggested_addons": [
         {"id": "plugin.video.wltvhelper", "label": "World Live TV (Canali TV Live Italia e Mondo)"},
-        {"id": "inputstream.adaptive", "label": "InputStream Adaptive (necessario per i canali live in streaming)"}
+        {"id": "inputstream.adaptive", "label": "InputStream Adaptive (necessario per i canali live in streaming)"},
+        {"id": "pvr.iptvsimple", "label": "PVR IPTV Simple Client (canali nella sezione TV con guida programmi)"}
       ]
     },
     {

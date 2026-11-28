@@ -69,7 +69,8 @@ DEFAULT_CATALOG = [
         "direct_zip_url": "",
         "suggested_addons": [
             {"id": "plugin.video.wltvhelper", "label": "World Live TV (Canali TV Live Italia e Mondo)"},
-            {"id": "inputstream.adaptive", "label": "InputStream Adaptive (necessario per i canali live in streaming)"}
+            {"id": "inputstream.adaptive", "label": "InputStream Adaptive (necessario per i canali live in streaming)"},
+            {"id": "pvr.iptvsimple", "label": "PVR IPTV Simple Client (canali nella sezione TV con guida programmi)"}
         ]
     },
     {
@@ -807,6 +808,16 @@ HOME_SECTIONS = [
 ]
 
 
+# Sections hidden by default before per-section tracking existed (v1.2.0).
+LEGACY_HOME_DEFAULTS = {
+    "HomeMenuNoMusicButton",
+    "HomeMenuNoMusicVideoButton",
+    "HomeMenuNoRadioButton",
+    "HomeMenuNoGamesButton",
+    "HomeMenuNoWeatherButton",
+}
+
+
 def customize_home(dialog):
     if xbmc.getSkinDir() != "skin.estuary":
         dialog.ok(
@@ -935,6 +946,198 @@ OPTIMIZATIONS = [
 ]
 
 
+OPENSUBTITLES_ADDON = "service.subtitles.opensubtitles-com"
+ADDIC7ED_ADDON = "service.subtitles.rvm.addic7ed"
+
+
+def install_and_wait(addon_id, timeout_ms=90000):
+    """Install an add-on from the enabled repositories and wait until Kodi has it."""
+    condition = f"System.HasAddon({addon_id})"
+    if xbmc.getCondVisibility(condition):
+        return True
+    xbmc.executebuiltin(f"InstallAddon({addon_id})", True)
+    waited = 0
+    while not xbmc.getCondVisibility(condition) and waited < timeout_ms:
+        xbmc.sleep(500)
+        waited += 500
+    return xbmc.getCondVisibility(condition)
+
+
+def configure_subtitles(dialog):
+    if not dialog.yesno(
+        "Sottotitoli automatici",
+        "Verranno installati e configurati:\n"
+        "• [B]OpenSubtitles.com[/B]: film e serie, il più completo in italiano\n"
+        "• [B]Addic7ed[/B]: ottimo per le serie TV, senza account\n\n"
+        "Per OpenSubtitles serve un account gratuito su opensubtitles.com."
+    ):
+        return
+
+    username = dialog.input("Utente OpenSubtitles.com (vuoto per saltare)", type=xbmcgui.INPUT_ALPHANUM).strip()
+    password = ""
+    if username:
+        password = dialog.input(
+            "Password OpenSubtitles.com",
+            type=xbmcgui.INPUT_ALPHANUM,
+            option=xbmcgui.ALPHANUM_HIDE_INPUT
+        ).strip()
+
+    results = []
+    progress = xbmcgui.DialogProgress()
+    progress.create("Sottotitoli automatici", "Installazione OpenSubtitles.com...")
+    os_ok = install_and_wait(OPENSUBTITLES_ADDON)
+    progress.update(50, "Installazione Addic7ed...")
+    a7_ok = install_and_wait(ADDIC7ED_ADDON)
+    progress.update(80, "Configurazione di Kodi...")
+
+    if os_ok:
+        results.append(f"[COLOR {C_OK}]✓[/COLOR] OpenSubtitles.com installato")
+        if username and password:
+            try:
+                addon = xbmcaddon.Addon(OPENSUBTITLES_ADDON)
+                addon.setSetting("OSuser", username)
+                addon.setSetting("OSpass", password)
+                results.append(f"[COLOR {C_OK}]✓[/COLOR] Account OpenSubtitles salvato")
+            except Exception as exc:
+                xbmc.log(f"[script.auto.repos] Credenziali OpenSubtitles non salvate: {exc}", xbmc.LOGWARNING)
+                results.append(f"[COLOR {C_DANGER}]✗[/COLOR] Account OpenSubtitles non salvato")
+        else:
+            results.append(f"[COLOR {C_UPDATE}]![/COLOR] Account OpenSubtitles da inserire nelle impostazioni dell'add-on")
+    else:
+        results.append(f"[COLOR {C_DANGER}]✗[/COLOR] OpenSubtitles.com non installato")
+    results.append(
+        f"[COLOR {C_OK}]✓[/COLOR] Addic7ed installato" if a7_ok
+        else f"[COLOR {C_DANGER}]✗[/COLOR] Addic7ed non installato"
+    )
+
+    default_service = OPENSUBTITLES_ADDON if os_ok else (ADDIC7ED_ADDON if a7_ok else None)
+    kodi_settings = [("subtitles.languages", ["Italian", "English"]), ("subtitles.downloadfirst", True)]
+    if default_service:
+        kodi_settings += [("subtitles.movie", default_service), ("subtitles.tv", default_service)]
+    failed = []
+    for setting, value in kodi_settings:
+        try:
+            set_kodi_setting(setting, value)
+        except Exception as exc:
+            xbmc.log(f"[script.auto.repos] Impostazione {setting} non applicata: {exc}", xbmc.LOGWARNING)
+            failed.append(setting)
+    if failed:
+        results.append(f"[COLOR {C_DANGER}]✗[/COLOR] Non applicate: {', '.join(failed)}")
+    else:
+        results.append(f"[COLOR {C_OK}]✓[/COLOR] Lingue: italiano, poi inglese · download automatico del primo risultato")
+
+    progress.close()
+    dialog.ok(
+        "Sottotitoli automatici",
+        "\n".join(results) + f"\n\n[COLOR {C_MUTED}]Durante la riproduzione: menu sottotitoli → Scarica.[/COLOR]"
+    )
+
+
+WLTV_ADDON = "plugin.video.wltvhelper"
+IPTV_SIMPLE_ADDON = "pvr.iptvsimple"
+WLTV_API = "https://tvchannels.worldtvlive.eu/tv"
+WLTV_DTT_LIST = "_dtt_kodi"
+WLTV_EPG_URL = "http://epg-guide.com/wltv.xz"
+
+
+def _iptv_instance_id(profile):
+    """Instance already named WLTV, else the first free instance number."""
+    used = set()
+    for name in os.listdir(profile) if os.path.isdir(profile) else []:
+        match = re.match(r"instance-settings-(\d+)\.xml$", name)
+        if not match:
+            continue
+        used.add(int(match.group(1)))
+        try:
+            root = ET.parse(os.path.join(profile, name)).getroot()
+            for node in root.iter("setting"):
+                if node.get("id") == "kodi_addon_instance_name" and (node.text or "").strip() == "WLTV":
+                    return int(match.group(1))
+        except Exception:
+            pass
+    instance_id = 1
+    while instance_id in used:
+        instance_id += 1
+    return instance_id
+
+
+def configure_live_tv(dialog):
+    if not dialog.yesno(
+        "TV in diretta (DTT)",
+        "Verranno installati e configurati:\n"
+        "• [B]World Live TV[/B] con la lista [B]DTT[/B] (canali del digitale terrestre)\n"
+        "• [B]PVR IPTV Simple Client[/B]: i canali compaiono nella sezione TV con la guida programmi\n\n"
+        "Serve il repository WorldLiveTV già installato dal wizard."
+    ):
+        return
+
+    progress = xbmcgui.DialogProgress()
+    progress.create("TV in diretta (DTT)", "Installazione World Live TV...")
+    wltv_ok = install_and_wait(WLTV_ADDON)
+    progress.update(30, "Installazione InputStream Adaptive...")
+    install_and_wait("inputstream.adaptive")
+    progress.update(50, "Installazione PVR IPTV Simple Client...")
+    simple_ok = install_and_wait(IPTV_SIMPLE_ADDON)
+
+    if not (wltv_ok and simple_ok):
+        progress.close()
+        missing = [name for name, ok in (("World Live TV", wltv_ok), ("IPTV Simple Client", simple_ok)) if not ok]
+        dialog.ok(
+            f"[COLOR {C_DANGER}]Installazione non riuscita[/COLOR]",
+            "Non installati: " + ", ".join(missing) + "\n"
+            "Controlla che il repository WorldLiveTV sia installato e abilitato."
+        )
+        return
+
+    progress.update(70, "Impostazione lista DTT...")
+    try:
+        set_addon_enabled(IPTV_SIMPLE_ADDON, True)
+        simple = xbmcaddon.Addon(IPTV_SIMPLE_ADDON)
+        profile = xbmcvfs.translatePath(simple.getAddonInfo("profile"))
+        os.makedirs(profile, exist_ok=True)
+        instance_id = _iptv_instance_id(profile)
+
+        # Same steps WLTV performs when a list is chosen from its own menu:
+        # write the settings, then move them to a named PVR instance.
+        simple.setSetting("m3uPathType", "1")  # remote URL
+        simple.setSetting("m3uUrl", f"{WLTV_API}/{WLTV_DTT_LIST}/list.m3u8?")
+        simple.setSetting("epgPathType", "1")  # remote URL
+        simple.setSetting("epgUrl", WLTV_EPG_URL)
+        simple.setSetting("logoFromEpg", "2")
+        simple.setSetting("kodi_addon_instance_name", "WLTV")
+        simple.setSetting("kodi_addon_instance_enabled", "true")
+
+        base_file = os.path.join(profile, "settings.xml")
+        instance_file = os.path.join(profile, f"instance-settings-{instance_id}.xml")
+        if not xbmcvfs.copy(base_file, instance_file):
+            raise RuntimeError("impossibile creare la configurazione dell'istanza")
+        xbmcvfs.delete(base_file)
+
+        xbmcaddon.Addon(WLTV_ADDON).setSetting("selected", WLTV_DTT_LIST)
+    except Exception as exc:
+        progress.close()
+        xbmc.log(f"[script.auto.repos] Configurazione IPTV Simple non riuscita: {exc}", xbmc.LOGERROR)
+        dialog.ok(f"[COLOR {C_DANGER}]Configurazione non riuscita[/COLOR]", str(exc))
+        return
+
+    progress.update(90, "Caricamento canali...")
+    # Restart the PVR client so it reloads the instance with the new list.
+    try:
+        set_addon_enabled(IPTV_SIMPLE_ADDON, False)
+        xbmc.sleep(1000)
+        set_addon_enabled(IPTV_SIMPLE_ADDON, True)
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Riavvio IPTV Simple non riuscito: {exc}", xbmc.LOGWARNING)
+    progress.close()
+
+    dialog.ok(
+        f"[COLOR {C_OK}]TV in diretta pronta[/COLOR]",
+        "Lista [B]DTT[/B] di World Live TV impostata in IPTV Simple Client.\n"
+        "Trovi i canali in [B]TV[/B] nella home; la guida programmi si carica dopo qualche minuto.\n\n"
+        f"[COLOR {C_MUTED}]Per cambiare lista: World Live TV → Cambia lista.[/COLOR]"
+    )
+
+
 def optimize_settings(dialog):
     chosen = dialog.multiselect(
         "Impostazioni consigliate da applicare",
@@ -1038,12 +1241,28 @@ def main():
             "Buffer streaming, sottotitoli, telecomando, salvaschermo e altro",
             "DefaultAddonProgram.png"
         ),
+        make_item(
+            "[B]Sottotitoli automatici[/B]",
+            "Installa e configura OpenSubtitles.com e Addic7ed in italiano",
+            "DefaultAddonSubtitles.png"
+        ),
+        make_item(
+            "[B]TV in diretta (DTT)[/B]",
+            "World Live TV + IPTV Simple Client con la lista DTT già impostata",
+            "DefaultAddonPVRClient.png"
+        ),
     ]
 
     while True:
         choice = dialog.select(ADDON_NAME, menu, useDetails=True)
         if choice < 0:
             return
+        if choice == 7:
+            configure_live_tv(dialog)
+            continue
+        if choice == 6:
+            configure_subtitles(dialog)
+            continue
         if choice == 5:
             optimize_settings(dialog)
             continue

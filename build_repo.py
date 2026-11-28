@@ -25,7 +25,7 @@ def replace_base_url(content, base_url):
         return content
     clean_base = base_url.rstrip("/") + "/"
     return re.sub(
-        r"https\://TUO-USERNAME\.github\.io/TUO-REPO/",
+        r"https\://raw\.githubusercontent\.com/TUO-USERNAME/TUO-REPO/gh-pages/",
         clean_base,
         content
     )

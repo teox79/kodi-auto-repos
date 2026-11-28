@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addons>
-<addon id="repository.auto.repos" name="Auto Repo Wizard Repository" version="1.0.1" provider-name="Custom">
+<addon id="repository.auto.repos" name="Auto Repo Wizard Repository" version="1.0.2" provider-name="Custom">
     <extension point="xbmc.addon.repository" name="Auto Repo Wizard Repository">
         <dir>
-            <info compressed="false">https://raw.githubusercontent.com/teox79/kodi-auto-repos/gh-pages/addons.xml</info>
-            <checksum>https://raw.githubusercontent.com/teox79/kodi-auto-repos/gh-pages/addons.xml.md5</checksum>
-            <datadir zip="true">https://raw.githubusercontent.com/teox79/kodi-auto-repos/gh-pages/</datadir>
+            <info compressed="false">https://teox79.github.io/kodi-auto-repos/addons.xml</info>
+            <checksum>https://teox79.github.io/kodi-auto-repos/addons.xml.md5</checksum>
+            <datadir zip="true">https://teox79.github.io/kodi-auto-repos/</datadir>
         </dir>
     </extension>
     <extension point="xbmc.addon.metadata">

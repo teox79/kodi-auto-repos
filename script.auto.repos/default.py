@@ -817,7 +817,6 @@ HOME_SECTIONS = [
     ("HomeMenuNoMusicVideoButton", "Video musicali", "DefaultMusicVideos.png", True),
     ("HomeMenuNoTVButton", "TV", "DefaultTVShows.png", False),
     ("HomeMenuNoRadioButton", "Radio", "DefaultMusicSongs.png", True),
-    ("HomeMenuNoGamesButton", "Giochi", "DefaultAddonGame.png", True),
     ("HomeMenuNoProgramsButton", "Add-on", "DefaultAddon.png", False),
     ("HomeMenuNoPicturesButton", "Immagini", "DefaultPicture.png", True),
     ("HomeMenuNoVideosButton", "Video", "DefaultVideo.png", False),
@@ -942,7 +941,6 @@ LEGACY_HOME_DEFAULTS = {
     "HomeMenuNoMusicButton",
     "HomeMenuNoMusicVideoButton",
     "HomeMenuNoRadioButton",
-    "HomeMenuNoGamesButton",
     "HomeMenuNoWeatherButton",
 }
 
@@ -1272,202 +1270,6 @@ def configure_live_tv(dialog):
     )
 
 
-DEFAULT_ROMS_PATH = "E:\\batocera\\roms\\"
-MAME_CORE = ("game.libretro.mame2003_plus", "MAME 2003-Plus")
-FBNEO_CORE = ("game.libretro.fbneo", "FinalBurn Neo")
-ARCADE_FOLDER_NAMES = {"mame", "arcade", "mame2003", "mame2003plus", "mame2003-plus", "mame-libretro",
-                       "fbneo", "fba", "fbalpha", "finalburn", "neogeo"}
-# Short names of well-known arcade ROM sets: a folder with several of them is arcade.
-KNOWN_ARCADE_ROMS = {
-    "pacman", "mspacman", "galaga", "dkong", "dkongjr", "1942", "1943", "1944", "19xx", "sf2", "sf2ce",
-    "sfa", "sfa3", "ssf2", "mslug", "mslug2", "mslug3", "mslugx", "kof94", "kof97", "kof98", "kof2002",
-    "neogeo", "qsound", "mk", "mk2", "mk3", "umk3", "ddragon", "ddragon2", "outrun", "tmnt", "tmnt2",
-    "simpsons", "xmen", "gauntlet", "frogger", "digdug", "invaders", "bublbobl", "aof", "samsho",
-    "samsho2", "garou", "pbobble", "ffight", "dino", "punisher", "wb3", "rtype", "contra", "1941",
-}
-
-
-ARCADE_BIOS = {"neogeo", "qsound", "pgm", "decocass", "cpzn1", "cpzn2", "skns", "stvbios", "naomi", "awbios"}
-# Common console/computer folder names (Batocera, RetroPie, EmulationStation).
-NON_ARCADE_FOLDER_NAMES = {
-    "nes", "snes", "snes-msu", "megadrive", "genesis", "mastersystem", "gamegear", "sega32x", "segacd",
-    "saturn", "dreamcast", "gb", "gbc", "gba", "nds", "n64", "gamecube", "wii", "wiiu", "switch", "psx",
-    "ps2", "ps3", "ps4", "psp", "pcengine", "pcenginecd", "neogeocd", "ngp", "ngpc", "wswan", "wswanc",
-    "virtualboy", "pokemini", "3do", "jaguar", "lynx", "atari2600", "atari5200", "atari7800", "atari800",
-    "atarist", "amiga", "amiga500", "amiga1200", "amigacd32", "c64", "vic20", "dos", "pc", "windows",
-    "msx", "msx1", "msx2", "zxspectrum", "amstradcpc", "gx4000", "x68000", "intellivision", "colecovision",
-    "o2em", "odyssey2", "scummvm", "ports", "xbox", "gameandwatch",
-}
-
-
-def scan_arcade_folders(root):
-    """Return [(path, game_count, (core_id, core_name))] for root and its direct
-    subfolders that look like arcade ROM folders."""
-    candidates = [root]
-    try:
-        candidates += [os.path.join(root, d) for d in sorted(os.listdir(root))
-                       if os.path.isdir(os.path.join(root, d))]
-    except OSError:
-        return []
-
-    found = []
-    for folder in candidates:
-        try:
-            archives = [f for f in os.listdir(folder) if f.lower().endswith((".zip", ".7z"))]
-        except OSError:
-            continue
-        if not archives:
-            continue
-        name = os.path.basename(folder.rstrip("\\/")).lower()
-        if name in NON_ARCADE_FOLDER_NAMES:
-            continue  # consoles/computers reuse arcade titles (1942.zip, pacman.zip...)
-        stems = {os.path.splitext(f)[0].lower() for f in archives}
-        if name not in ARCADE_FOLDER_NAMES:
-            known = len(stems & KNOWN_ARCADE_ROMS)
-            has_bios = bool(stems & ARCADE_BIOS)
-            if not ((has_bios and known >= 3) or known >= 10):
-                continue
-        romset = detect_romset_format(folder, stems)
-        if name.startswith(("fbneo", "fba", "fbalpha", "finalburn", "neogeo")) or romset == "modern":
-            core = FBNEO_CORE
-        else:
-            core = MAME_CORE
-        found.append((folder, len(archives), core))
-    return found
-
-
-# Neo Geo / Capcom sets whose file names differ between MAME 0.78 and modern sets.
-ROMSET_PROBES = ["mslug", "3countb", "kof98", "aof", "samsho", "garou", "mslug2", "sf2", "ffight", "kof97"]
-MODERN_ROM_NAME = re.compile(r"^\d{3}-[a-z]{1,2}\d\.[a-z]{1,2}\d$|^sf2-\d+m\.\d[a-z]$", re.I)   # 043-c1.c1, sf2-1m.3a
-OLD_ROM_NAME = re.compile(r"^\d{3}-[a-z]{1,2}\d\.bin$|^sf2-\d+m\.bin$", re.I)                      # 043-c1.bin
-
-
-def detect_romset_format(folder, stems):
-    """'modern' (MAME 0.1xx+/FinalBurn Neo names), 'mame078' or None if unknown."""
-    for probe in ROMSET_PROBES:
-        if probe not in stems:
-            continue
-        try:
-            with zipfile.ZipFile(os.path.join(folder, probe + ".zip")) as zf:
-                names = [os.path.basename(n) for n in zf.namelist() if not n.endswith("/")]
-        except Exception:
-            continue
-        if any(MODERN_ROM_NAME.match(n) for n in names):
-            return "modern"
-        if any(OLD_ROM_NAME.match(n) for n in names):
-            return "mame078"
-    return None
-
-
-def add_game_source(name, path):
-    """Add a folder to the <games> section of sources.xml. Returns True if added."""
-    if os.path.exists(SOURCES_FILE):
-        tree = ET.parse(SOURCES_FILE)
-        root = tree.getroot()
-    else:
-        root = ET.Element("sources")
-        tree = ET.ElementTree(root)
-
-    games = root.find("games")
-    if games is None:
-        games = ET.SubElement(root, "games")
-        ET.SubElement(games, "default", {"pathversion": "1"})
-
-    clean = path.rstrip("\\/").lower()
-    if any((p.text or "").rstrip("\\/").lower() == clean for p in games.findall("./source/path")):
-        return False
-
-    src = ET.SubElement(games, "source")
-    ET.SubElement(src, "name").text = name
-    path_el = ET.SubElement(src, "path", {"pathversion": "1"})
-    path_el.text = path
-    ET.SubElement(src, "allowsharing").text = "true"
-    os.makedirs(os.path.dirname(SOURCES_FILE), exist_ok=True)
-    tree.write(SOURCES_FILE, encoding="utf-8", xml_declaration=True)
-    return True
-
-
-def configure_arcade(dialog):
-    roms = dialog.browse(0, "Scegli la cartella delle ROM", "files",
-                         defaultt=DEFAULT_ROMS_PATH if os.path.isdir(DEFAULT_ROMS_PATH) else "")
-    if not roms:
-        return
-
-    progress_bg = xbmcgui.DialogProgressBG()
-    progress_bg.create("Giochi arcade", "Ricerca delle ROM arcade...")
-    try:
-        found = scan_arcade_folders(roms)
-    finally:
-        progress_bg.close()
-
-    if not found:
-        dialog.ok("Giochi arcade", f"In {roms} e nelle sue sottocartelle non ho trovato ROM arcade (.zip/.7z).")
-        return
-
-    chosen = dialog.multiselect(
-        "ROM arcade trovate: scegli quali collegare",
-        [
-            make_item(f"[B]{os.path.basename(path.rstrip(chr(92) + '/')) or path}[/B]",
-                      f"[COLOR {C_MUTED}]{count} giochi · emulatore {core[1]} · {path}[/COLOR]",
-                      "DefaultAddonGame.png")
-            for path, count, core in found
-        ],
-        # Prefer the folder built for FinalBurn Neo; otherwise every folder found.
-        preselect=[i for i, (path, _, _) in enumerate(found)
-                   if os.path.basename(path.rstrip("\\/")).lower().startswith(("fbneo", "fba", "finalburn"))]
-                  or list(range(len(found))),
-        useDetails=True
-    )
-    if not chosen:
-        return
-
-    progress = xbmcgui.DialogProgress()
-    progress.create("Giochi arcade", "Installazione emulatori...")
-    results, sources_added, cores_done = [], False, {}
-    for step, index in enumerate(chosen):
-        path, count, (core_id, core_name) = found[index]
-        progress.update(int(step * 80 / len(chosen)), f"Installazione {core_name}...")
-        if core_id not in cores_done:
-            cores_done[core_id] = install_and_wait(core_id)
-        if not cores_done[core_id]:
-            results.append(f"[COLOR {C_DANGER}]✗[/COLOR] {core_name} non installato")
-            continue
-        folder_name = os.path.basename(path.rstrip("\\/")) or path
-        source_path = path.rstrip("\\/") + os.sep
-        try:
-            sources_added = add_game_source(f"Arcade ({folder_name})", source_path) or sources_added
-            results.append(f"[COLOR {C_OK}]✓[/COLOR] {folder_name}: {count} giochi con {core_name}")
-        except Exception as exc:
-            xbmc.log(f"[script.auto.repos] Sorgente giochi {source_path} non aggiunta: {exc}", xbmc.LOGERROR)
-            results.append(f"[COLOR {C_DANGER}]✗[/COLOR] Sorgente {source_path} non aggiunta")
-
-    # An unused second zip core makes Kodi ask "which emulator?" on every game.
-    used_cores = {found[i][2][0] for i in chosen}
-    for core_id, core_name in (MAME_CORE, FBNEO_CORE):
-        if core_id not in used_cores and xbmc.getCondVisibility(f"System.HasAddon({core_id})") \
-                and any(cores_done.get(c) for c in used_cores):
-            try:
-                set_addon_enabled(core_id, False)
-                results.append(f"[COLOR {C_MUTED}]{core_name} disattivato: non serve a queste ROM[/COLOR]")
-            except Exception as exc:
-                xbmc.log(f"[script.auto.repos] {core_id} non disattivato: {exc}", xbmc.LOGWARNING)
-
-    progress.update(90, "Giochi nella home...")
-    xbmc.executebuiltin("Skin.Reset(HomeMenuNoGamesButton)")
-    progress.close()
-
-    note = ""
-    if len([c for c in cores_done if cores_done[c]]) > 1:
-        note = ("\n[COLOR " + C_MUTED + "]Con più emulatori, al primo avvio di un gioco Kodi chiede quale usare.[/COLOR]")
-    if sources_added and dialog.yesno(
-        "Giochi arcade",
-        "\n".join(results) + note + "\n\nKodi deve riavviarsi per mostrare le nuove cartelle in Giochi. Riavviare ora?"
-    ):
-        xbmc.executebuiltin("RestartApp")
-    elif not sources_added:
-        dialog.ok("Giochi arcade", "\n".join(results) + note)
-
-
 YOUTUBE_ADDON = "plugin.video.youtube"
 YOUTUBE_PORT_SETTING = "kodion.http.port"
 YOUTUBE_DEFAULT_PORT = 50152
@@ -1589,6 +1391,9 @@ def get_available_addon_ids():
 def main():
     dialog = xbmcgui.Dialog()
     fix_youtube_port(silent=False)
+    if xbmc.getSkinDir() == "skin.estuary":
+        # The wizard does not set up games: keep Giochi off the home.
+        xbmc.executebuiltin("Skin.SetBool(HomeMenuNoGamesButton)")
     catalog, is_custom_json = load_catalog()
 
     menu = [
@@ -1614,7 +1419,7 @@ def main():
         ),
         make_item(
             "[B]Personalizza la home[/B]",
-            "Nascondi le sezioni che non usi (Musica, Radio, Giochi, Meteo...)",
+            "Nascondi le sezioni che non usi (Musica, Radio, Meteo...)",
             "DefaultAddonSkin.png"
         ),
         make_item(
@@ -1632,20 +1437,12 @@ def main():
             "World Live TV + IPTV Simple Client con la lista DTT già impostata",
             "DefaultAddonPVRClient.png"
         ),
-        make_item(
-            "[B]Giochi arcade (MAME)[/B]",
-            "Installa gli emulatori e collega la tua cartella delle ROM",
-            "DefaultAddonGame.png"
-        ),
     ]
 
     while True:
         choice = dialog.select(ADDON_NAME, menu, useDetails=True)
         if choice < 0:
             return
-        if choice == 8:
-            configure_arcade(dialog)
-            continue
         if choice == 7:
             configure_live_tv(dialog)
             continue

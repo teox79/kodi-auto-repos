@@ -100,19 +100,32 @@ DEFAULT_CATALOG = [
     {
         "key": "vavoo",
         "name": "Vavoo",
-        "desc": "VAVOO.TO tramite Michaz Repository",
+        "desc": "VAVOO.TO tramite Michaz Repository (richiede ResolveURL da Gujal)",
         "source_url": "https://michaz1988.github.io/",
         "repo_dir": "https://michaz1988.github.io/repo/repository.michaz/",
         "zip_pattern": r'href=["\']([^"\']*repository\.michaz[^"\']*\.zip)["\']',
         "direct_zip_url": "",
         "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png",
+        "requires_repositories": ["gujal"],
         "suggested_addons": [
             {
                 "id": "plugin.video.vavooto",
                 "label": "VAVOO.TO",
-                "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png"
+                "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png",
+                "requires_addons": ["script.module.resolveurl"]
             }
         ]
+    },
+    {
+        "key": "gujal",
+        "name": "Gujal Addons Repository",
+        "desc": "Repository per ResolveURL, necessario a Vavoo",
+        "source_url": "https://michaz1988.github.io/",
+        "repo_dir": "https://michaz1988.github.io/repo/repository.gujal/",
+        "zip_pattern": r'href=["\']([^"\']*repository\.gujal[^"\']*\.zip)["\']',
+        "direct_zip_url": "",
+        "icon": "https://michaz1988.github.io/repo/repository.gujal/icon.png",
+        "suggested_addons": []
     }
 ]
 
@@ -787,7 +800,7 @@ HOME_SECTIONS = [
     ("HomeMenuNoRadioButton", "Radio", "DefaultMusicSongs.png", True),
     ("HomeMenuNoGamesButton", "Giochi", "DefaultAddonGame.png", True),
     ("HomeMenuNoProgramsButton", "Add-on", "DefaultAddon.png", False),
-    ("HomeMenuNoPicturesButton", "Immagini", "DefaultPicture.png", False),
+    ("HomeMenuNoPicturesButton", "Immagini", "DefaultPicture.png", True),
     ("HomeMenuNoVideosButton", "Video", "DefaultVideo.png", False),
     ("HomeMenuNoFavButton", "Preferiti", "DefaultFavourites.png", False),
     ("HomeMenuNoWeatherButton", "Meteo", "DefaultAddonWeather.png", True),
@@ -803,11 +816,19 @@ def customize_home(dialog):
         )
         return
 
-    first_time = not xbmc.getCondVisibility("Skin.HasSetting(AutoReposHomeConfigured)")
+    # Each default is proposed once: sections added to the defaults later are
+    # still pre-checked, without overriding choices made for the others.
+    legacy_configured = xbmc.getCondVisibility("Skin.HasSetting(AutoReposHomeConfigured)")
+
+    def already_proposed(setting):
+        return xbmc.getCondVisibility(f"Skin.HasSetting(AutoReposProposed_{setting})") or (
+            legacy_configured and setting in LEGACY_HOME_DEFAULTS
+        )
+
     preselect = []
     for index, (setting, _, _, default_hidden) in enumerate(HOME_SECTIONS):
         hidden = xbmc.getCondVisibility(f"Skin.HasSetting({setting})")
-        if hidden or (first_time and default_hidden):
+        if hidden or (default_hidden and not already_proposed(setting)):
             preselect.append(index)
 
     chosen = dialog.multiselect(
@@ -819,11 +840,13 @@ def customize_home(dialog):
     if chosen is None:
         return
 
-    for index, (setting, _, _, _) in enumerate(HOME_SECTIONS):
+    for index, (setting, _, _, default_hidden) in enumerate(HOME_SECTIONS):
         if index in chosen:
             xbmc.executebuiltin(f"Skin.SetBool({setting})")
         else:
             xbmc.executebuiltin(f"Skin.Reset({setting})")
+        if default_hidden:
+            xbmc.executebuiltin(f"Skin.SetBool(AutoReposProposed_{setting})")
     xbmc.executebuiltin("Skin.SetBool(AutoReposHomeConfigured)")
     notify("Home aggiornata", f"{len(chosen)} sezioni nascoste.")
 
@@ -1047,7 +1070,21 @@ def main():
         )
         if not selected_indices:
             continue
-        selected_repos = [catalog[i] for i in selected_indices]
+        selected_repos = []
+        selected_keys = set()
+        for selected_index in selected_indices:
+            repo = catalog[selected_index]
+            for dependency_key in repo.get("requires_repositories", []):
+                dependency_repo = next(
+                    (item for item in catalog if item.get("key") == dependency_key),
+                    None
+                )
+                if dependency_repo and dependency_key not in selected_keys:
+                    selected_repos.append(dependency_repo)
+                    selected_keys.add(dependency_key)
+            if repo.get("key") not in selected_keys:
+                selected_repos.append(repo)
+                selected_keys.add(repo.get("key"))
         break
 
     progress = xbmcgui.DialogProgress()
@@ -1143,6 +1180,13 @@ def main():
         for addon in repo.get("suggested_addons", [])
         if addon.get("id") and get_installed_addon_version(addon.get("id")) is None
     }
+    expected_addon_ids.update(
+        dependency_id
+        for repo in installed_repos
+        for addon in repo.get("suggested_addons", [])
+        for dependency_id in addon.get("requires_addons", [])
+        if get_installed_addon_version(dependency_id) is None
+    )
     xbmc.executebuiltin("UpdateAddonRepos")
     available_addon_ids = set()
     if expected_addon_ids:

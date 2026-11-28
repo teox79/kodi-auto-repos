@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<addon id="script.auto.repos" name="Auto Repo &amp; Addon Wizard" version="1.2.4" provider-name="Custom">
+    <requires>
+        <import addon="xbmc.python" version="3.0.0"/>
+    </requires>
+    <extension point="xbmc.python.script" library="default.py">
+        <provides>executable</provides>
+    </extension>
+    <extension point="xbmc.addon.metadata">
+        <summary lang="it_IT">Wizard per repository e add-on video, Kodi in italiano e ottimizzazione impostazioni</summary>
+        <description lang="it_IT">Installa e aggiorna repository e add-on video con i loro loghi, configura Kodi in italiano, personalizza la home di Estuary, applica impostazioni consigliate per lo streaming e apre la gestione Kodi per rimuovere le installazioni del wizard.</description>
+        <assets>
+            <icon>resources/icon.png</icon>
+            <fanart>resources/fanart.png</fanart>
+        </assets>
+        <platform>all</platform>
+    </extension>
+</addon>

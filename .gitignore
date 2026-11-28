@@ -1,0 +1,6 @@
+__pycache__/
+tmp/
+*.py[cod]
+*.egg-info/
+.DS_Store
+Thumbs.db

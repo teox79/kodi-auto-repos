@@ -681,22 +681,19 @@ def ensure_addon_settings_file(addon_id):
         xbmc.log(f"[script.auto.repos] Impostazioni iniziali non create per {addon_id}: {exc}", xbmc.LOGWARNING)
 
 
-ADDON_PRESETS_FILE = os.path.join(ADDON_PROFILE, "addon_presets_applied.json")
 # Settings applied once after installing an add-on (ids from its settings.xml).
+# The suffix lets this preset be refreshed once when its contents change.
+ADDON_PRESET_VERSION = "2"
+ADDON_PRESETS_FILE = os.path.join(ADDON_PROFILE, "addon_presets_applied.json")
 ADDON_PRESETS = {
     "plugin.video.s4me": {
-        "channel_language": "ita",    # only Italian channels
-        "episode_info": "true",       # TMDB plot and images for each episode
-        "tmdb_plus_info": "true",     # cast and actor photos from TMDB
-        "video_thumbnail_type": "0",  # 0 = movie poster, 1 = server logo
+        "channel_language": "ita",  # Italian channels; other options use Stream4Me defaults
     },
 }
 
 
 def apply_addon_presets(addon_id):
-    """Apply ADDON_PRESETS once per device, so later user changes are kept.
-    Kodi stores settings the installed version does not define yet, and the
-    full add-on picks them up (S4Me's installer defines only a few)."""
+    """Apply ADDON_PRESETS once per version, then keep later user changes."""
     presets = ADDON_PRESETS.get(addon_id)
     if not presets:
         return
@@ -705,7 +702,8 @@ def apply_addon_presets(addon_id):
             applied = json.load(f)
     except (OSError, ValueError):
         applied = []
-    if addon_id in applied:
+    preset_key = f"{addon_id}:{ADDON_PRESET_VERSION}"
+    if preset_key in applied:
         return
     try:
         addon = xbmcaddon.Addon(addon_id)
@@ -714,7 +712,8 @@ def apply_addon_presets(addon_id):
     except Exception as exc:
         xbmc.log(f"[script.auto.repos] Impostazioni consigliate non applicate a {addon_id}: {exc}", xbmc.LOGWARNING)
         return
-    applied.append(addon_id)
+    applied = [key for key in applied if key != addon_id]
+    applied.append(preset_key)
     try:
         os.makedirs(ADDON_PROFILE, exist_ok=True)
         with open(ADDON_PRESETS_FILE, "w", encoding="utf-8") as f:
@@ -1623,29 +1622,31 @@ def main():
             continue
 
         statuses = check_repo_status(catalog)
-        selected_indices = dialog.multiselect(
-            "Passo 1 di 2 · Repository da installare o aggiornare",
+        selected_index = dialog.select(
+            "Passo 1 di 2 · Scegli un repository (con le eventuali dipendenze)",
             [s["item"] for s in statuses],
-            preselect=[i for i, s in enumerate(statuses) if not s["local_ver"] or s["has_update"]],
+            preselect=next(
+                (i for i, status in enumerate(statuses) if not status["local_ver"] or status["has_update"]),
+                0
+            ),
             useDetails=True
         )
-        if not selected_indices:
+        if selected_index < 0:
             continue
         selected_repos = []
         selected_keys = set()
-        for selected_index in selected_indices:
-            repo = catalog[selected_index]
-            for dependency_key in repo.get("requires_repositories", []):
-                dependency_repo = next(
-                    (item for item in catalog if item.get("key") == dependency_key),
-                    None
-                )
-                if dependency_repo and dependency_key not in selected_keys:
-                    selected_repos.append(dependency_repo)
-                    selected_keys.add(dependency_key)
-            if repo.get("key") not in selected_keys:
-                selected_repos.append(repo)
-                selected_keys.add(repo.get("key"))
+        repo = catalog[selected_index]
+        for dependency_key in repo.get("requires_repositories", []):
+            dependency_repo = next(
+                (item for item in catalog if item.get("key") == dependency_key),
+                None
+            )
+            if dependency_repo and dependency_key not in selected_keys:
+                selected_repos.append(dependency_repo)
+                selected_keys.add(dependency_key)
+        if repo.get("key") not in selected_keys:
+            selected_repos.append(repo)
+            selected_keys.add(repo.get("key"))
         break
 
     progress = xbmcgui.DialogProgress()

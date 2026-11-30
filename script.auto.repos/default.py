@@ -2,6 +2,8 @@ import os
 import re
 import time
 import json
+import base64
+import zlib
 import zipfile
 import urllib.request
 import urllib.parse
@@ -679,6 +681,49 @@ def ensure_addon_settings_file(addon_id):
         xbmc.log(f"[script.auto.repos] Impostazioni iniziali non create per {addon_id}: {exc}", xbmc.LOGWARNING)
 
 
+ADDON_PRESETS_FILE = os.path.join(ADDON_PROFILE, "addon_presets_applied.json")
+# Settings applied once after installing an add-on (ids from its settings.xml).
+ADDON_PRESETS = {
+    "plugin.video.s4me": {
+        "channel_language": "ita",    # only Italian channels
+        "episode_info": "true",       # TMDB plot and images for each episode
+        "tmdb_plus_info": "true",     # cast and actor photos from TMDB
+        "video_thumbnail_type": "0",  # 0 = movie poster, 1 = server logo
+    },
+}
+
+
+def apply_addon_presets(addon_id):
+    """Apply ADDON_PRESETS once per device, so later user changes are kept.
+    Kodi stores settings the installed version does not define yet, and the
+    full add-on picks them up (S4Me's installer defines only a few)."""
+    presets = ADDON_PRESETS.get(addon_id)
+    if not presets:
+        return
+    try:
+        with open(ADDON_PRESETS_FILE, "r", encoding="utf-8") as f:
+            applied = json.load(f)
+    except (OSError, ValueError):
+        applied = []
+    if addon_id in applied:
+        return
+    try:
+        addon = xbmcaddon.Addon(addon_id)
+        for setting_id, value in presets.items():
+            addon.setSetting(setting_id, value)
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Impostazioni consigliate non applicate a {addon_id}: {exc}", xbmc.LOGWARNING)
+        return
+    applied.append(addon_id)
+    try:
+        os.makedirs(ADDON_PROFILE, exist_ok=True)
+        with open(ADDON_PRESETS_FILE, "w", encoding="utf-8") as f:
+            json.dump(applied, f)
+    except OSError as exc:
+        xbmc.log(f"[script.auto.repos] {ADDON_PRESETS_FILE} non salvato: {exc}", xbmc.LOGWARNING)
+    xbmc.log(f"[script.auto.repos] Impostazioni consigliate applicate a {addon_id}", xbmc.LOGINFO)
+
+
 def enable_addons_when_indexed(addon_ids, timeout_ms=15000, step_ms=500):
     """Kodi registers add-ons extracted by hand as DISABLED, and only after
     UpdateLocalAddons has indexed them. Retry until each one can be enabled."""
@@ -694,6 +739,7 @@ def enable_addons_when_indexed(addon_ids, timeout_ms=15000, step_ms=500):
                 still_pending.append(addon_id)
                 continue
             ensure_addon_settings_file(addon_id)
+            apply_addon_presets(addon_id)
         pending = still_pending
         if pending:
             xbmc.sleep(step_ms)
@@ -1170,6 +1216,86 @@ IPTV_SIMPLE_ADDON = "pvr.iptvsimple"
 WLTV_API = "https://tvchannels.worldtvlive.eu/tv"
 WLTV_DTT_LIST = "_dtt_kodi"
 WLTV_EPG_URL = "http://epg-guide.com/wltv.xz"
+VAVOO_ITALY_EPG_URL = "https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz"
+VAVOO_ITALY_LIST_ID = "auto_vavoo_italy"
+VAVOO_ITALY_LIST_NAME = "VAVOO Italia"
+WLTV_USER_LIST_SETTING = "user_list_v1"
+
+
+def install_wltv_vavoo_italy_list():
+    """Register the bundled Vavoo Italy M3U as a WLTV user list, once.
+
+    WLTV stores user lists as a zlib-compressed, base64-encoded JSON setting.
+    Keep the list in this add-on's profile so its path remains stable across
+    wizard updates, and don't replace an existing user-managed entry.
+    """
+    try:
+        wltv = xbmcaddon.Addon(WLTV_ADDON)
+        profile = xbmcvfs.translatePath(wltv.getAddonInfo("profile"))
+        list_path = os.path.join(profile, "vavoo_italia.m3u")
+        bundled_list = os.path.join(ADDON_PATH, "resources", "vavoo_italia_wltv.m3u")
+        if not os.path.isfile(bundled_list):
+            raise FileNotFoundError(f"Playlist non inclusa: {bundled_list}")
+
+        encoded = wltv.getSetting(WLTV_USER_LIST_SETTING)
+        if encoded:
+            try:
+                current = zlib.decompress(base64.b64decode(encoded)).decode("ascii")
+                custom_lists = json.loads(current)
+                if not isinstance(custom_lists, list):
+                    raise ValueError("user_list_v1 non contiene una lista JSON")
+            except Exception as exc:
+                raise ValueError(f"Impossibile leggere le liste WLTV esistenti: {exc}")
+        else:
+            custom_lists = []
+
+        for custom in custom_lists:
+            if not isinstance(custom, dict):
+                continue
+            if custom.get("Id") == VAVOO_ITALY_LIST_ID:
+                if not os.path.isfile(list_path):
+                    os.makedirs(profile, exist_ok=True)
+                    with open(bundled_list, "rb") as source, open(list_path, "wb") as target:
+                        target.write(source.read())
+                xbmc.log("[script.auto.repos] Lista VAVOO Italia già presente in WLTV", xbmc.LOGINFO)
+                return True
+
+        os.makedirs(profile, exist_ok=True)
+        with open(bundled_list, "rb") as source, open(list_path, "wb") as target:
+            target.write(source.read())
+
+        m3u_list = {
+            "Id": VAVOO_ITALY_LIST_ID,
+            "Name": VAVOO_ITALY_LIST_NAME,
+            "DisplayName": VAVOO_ITALY_LIST_NAME,
+            "Enabled": True,
+            "Tags": [],
+            "List": list_path,
+            "Epg": VAVOO_ITALY_EPG_URL,
+            "Groups": [],
+            "IsEmergency": False,
+            "IsUserList": True,
+            "IsPersonal": False,
+            "IsValid": True
+        }
+        custom_lists.append({
+            "Id": VAVOO_ITALY_LIST_ID,
+            "Name": VAVOO_ITALY_LIST_NAME,
+            "TypeOfList": 3,
+            "Lists": [m3u_list]
+        })
+        payload = json.dumps(custom_lists, ensure_ascii=True, separators=(",", ":"))
+        wltv.setSetting(
+            WLTV_USER_LIST_SETTING,
+            base64.b64encode(zlib.compress(payload.encode("ascii"), 9)).decode("ascii")
+        )
+        xbmc.log("[script.auto.repos] Importata in WLTV la lista VAVOO Italia con EPG", xbmc.LOGINFO)
+        notify("World Live TV", "Aggiunta la User List VAVOO Italia con EPG.", 5000)
+        return True
+    except Exception as exc:
+        xbmc.log(f"[script.auto.repos] Importazione VAVOO Italia in WLTV non riuscita: {exc}", xbmc.LOGERROR)
+        notify("World Live TV", "Importazione VAVOO Italia non riuscita; dettagli in kodi.log.", 6000)
+        return False
 
 
 def _iptv_instance_id(profile):
@@ -1193,8 +1319,31 @@ def _iptv_instance_id(profile):
     return instance_id
 
 
-def configure_live_tv(dialog):
-    if not dialog.yesno(
+def _has_wltv_iptv_instance():
+    """Avoid replacing an IPTV Simple instance the user already configured."""
+    try:
+        simple = xbmcaddon.Addon(IPTV_SIMPLE_ADDON)
+        profile = xbmcvfs.translatePath(simple.getAddonInfo("profile"))
+        for filename in os.listdir(profile) if os.path.isdir(profile) else []:
+            if not re.match(r"instance-settings-\d+\.xml$", filename):
+                continue
+            try:
+                root = ET.parse(os.path.join(profile, filename)).getroot()
+                if any(
+                    node.get("id") == "kodi_addon_instance_name"
+                    and (node.text or "").strip() == "WLTV"
+                    for node in root.iter("setting")
+                ):
+                    return True
+            except Exception:
+                pass
+    except Exception:
+        pass
+    return False
+
+
+def configure_live_tv(dialog, automatic=False):
+    if not automatic and not dialog.yesno(
         "TV in diretta (DTT)",
         "Verranno installati e configurati:\n"
         "• [B]World Live TV[/B] con la lista [B]DTT[/B] (canali del digitale terrestre)\n"
@@ -1394,6 +1543,13 @@ def main():
     if xbmc.getSkinDir() == "skin.estuary":
         # The wizard does not set up games: keep Giochi off the home.
         xbmc.executebuiltin("Skin.SetBool(HomeMenuNoGamesButton)")
+    for addon_id in ADDON_PRESETS:
+        if get_installed_addon_version(addon_id):
+            apply_addon_presets(addon_id)
+    if get_installed_addon_version(WLTV_ADDON):
+        install_wltv_vavoo_italy_list()
+        if not _has_wltv_iptv_instance():
+            configure_live_tv(dialog, automatic=True)
     catalog, is_custom_json = load_catalog()
 
     menu = [
@@ -1434,7 +1590,7 @@ def main():
         ),
         make_item(
             "[B]TV in diretta (DTT)[/B]",
-            "World Live TV + IPTV Simple Client con la lista DTT già impostata",
+            "Configurazione automatica dopo l'installazione di WLTV; riapri qui per rifarla",
             "DefaultAddonPVRClient.png"
         ),
     ]
@@ -1726,6 +1882,11 @@ def main():
                 )
                 if version_ready:
                     installed_names.append(addon_name)
+                    apply_addon_presets(addon_id)
+                    if addon_id == WLTV_ADDON:
+                        install_wltv_vavoo_italy_list()
+                        if not _has_wltv_iptv_instance():
+                            configure_live_tv(dialog, automatic=True)
                     if target.get("managed"):
                         try:
                             record_managed_addon(addon_id, addon_name)

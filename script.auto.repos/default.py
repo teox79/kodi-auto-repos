@@ -1871,11 +1871,36 @@ def main():
                     xbmc.LOGERROR
                 )
                 continue
-            xbmc.executebuiltin(f"InstallAddon({addon_id})")
+            target_version = target.get("version")
+            current_version = get_installed_addon_version(addon_id)
+            if current_version and (
+                not target_version
+                or parse_version_tuple(current_version) >= parse_version_tuple(target_version)
+            ):
+                installed_names.append(addon_name)
+                apply_addon_presets(addon_id)
+                if target.get("managed"):
+                    try:
+                        record_managed_addon(addon_id, addon_name)
+                    except Exception as exc:
+                        xbmc.log(
+                            f"[script.auto.repos] Errore registrazione add-on gestito {addon_id}: {exc}",
+                            xbmc.LOGERROR
+                        )
+                install_progress.update(
+                    int(position * 100 / max(1, total_chosen)),
+                    ADDON_NAME,
+                    f"{addon_name}: già installato."
+                )
+                continue
+
+            # Kodi queues InstallAddon asynchronously unless wait=True. Blocking
+            # here prevents the next selected add-on from starting while this
+            # installation (or its dependencies) is still running.
+            xbmc.executebuiltin(f"InstallAddon({addon_id})", True)
             deadline = time.monotonic() + 180
             while not monitor.abortRequested() and time.monotonic() < deadline:
                 current_version = get_installed_addon_version(addon_id)
-                target_version = target.get("version")
                 version_ready = bool(current_version) and (
                     not target_version
                     or parse_version_tuple(current_version) >= parse_version_tuple(target_version)

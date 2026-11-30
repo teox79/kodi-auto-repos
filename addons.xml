@@ -18,7 +18,7 @@
         <platform>all</platform>
     </extension>
 </addon>
-<addon id="script.auto.repos" name="Auto Repo &amp; Addon Wizard" version="1.2.17" provider-name="Custom">
+<addon id="script.auto.repos" name="Auto Repo &amp; Addon Wizard" version="1.2.18" provider-name="Custom">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
     </requires>
@@ -27,7 +27,7 @@
     </extension>
     <extension point="xbmc.addon.metadata">
         <summary lang="it_IT">Wizard per repository e add-on video, Kodi in italiano e ottimizzazione impostazioni</summary>
-        <description lang="it_IT">Installa e aggiorna repository e add-on video con i loro loghi, configura Kodi in italiano, personalizza la home di Estuary, applica impostazioni consigliate per lo streaming e apre la gestione Kodi per rimuovere le installazioni del wizard.</description>
+        <description lang="it_IT">Installa repository e add-on video, configura World Live TV con DTT o VAVOO Italia, configura Kodi in italiano, personalizza la home di Estuary e applica impostazioni consigliate per lo streaming.</description>
         <assets>
             <icon>resources/icon.png</icon>
             <fanart>resources/fanart.png</fanart>

@@ -1405,7 +1405,7 @@ def ensure_vavoo_addon(progress):
         _install_repo_dependency(repo, progress, 10 + index * 20)
 
     progress.update(60, "Aggiornamento cataloghi VAVOO...")
-    xbmc.executebuiltin("UpdateAddonRepos")
+    xbmc.executebuiltin("UpdateAddonRepos", True)
     deadline = time.monotonic() + 45
     monitor = xbmc.Monitor()
     expected = {vavoo_addon} | {
@@ -1870,7 +1870,7 @@ def main():
         for dependency_id in addon.get("requires_addons", [])
         if get_installed_addon_version(dependency_id) is None
     )
-    xbmc.executebuiltin("UpdateAddonRepos")
+    xbmc.executebuiltin("UpdateAddonRepos", True)
     available_addon_ids = set()
     if expected_addon_ids:
         repo_deadline = time.monotonic() + 45
@@ -1915,6 +1915,7 @@ def main():
                     "id": addon_id,
                     "name": addon.get("label", addon_id),
                     "icon": addon.get("icon"),
+                    "requires_addons": list(addon.get("requires_addons", [])),
                     "status": f"[COLOR {C_NEW}]Da installare[/COLOR]",
                     "managed": get_installed_addon_version(addon_id) is None
                 })
@@ -1929,6 +1930,7 @@ def main():
                         "id": addon_id,
                         "name": addon.get("label", addon_id),
                         "icon": addon.get("icon"),
+                        "requires_addons": list(addon.get("requires_addons", [])),
                         "status": f"[COLOR {C_UPDATE}]Aggiornamento {current_ver} → {target_ver}[/COLOR]",
                         "managed": False
                     })
@@ -1993,9 +1995,42 @@ def main():
                     xbmc.LOGERROR
                 )
                 continue
+
+            dependencies_ready = True
+            for dependency_id in target.get("requires_addons", []):
+                if xbmc.getCondVisibility(f"System.HasAddon({dependency_id})"):
+                    continue
+                if get_installed_addon_version(dependency_id):
+                    pending = enable_addons_when_indexed([dependency_id])
+                    if not pending and xbmc.getCondVisibility(f"System.HasAddon({dependency_id})"):
+                        continue
+                if dependency_id not in available_addon_ids:
+                    failed_names.append(f"{addon_name} (dipendenza non trovata: {dependency_id})")
+                    xbmc.log(
+                        f"[script.auto.repos] Dipendenza non disponibile per {addon_id}: {dependency_id}",
+                        xbmc.LOGERROR
+                    )
+                    dependencies_ready = False
+                    break
+                install_progress.update(
+                    int((position - 1) * 100 / max(1, total_chosen)),
+                    ADDON_NAME,
+                    f"Installazione dipendenza di {addon_name}: {dependency_id}"
+                )
+                if not install_and_wait(dependency_id, timeout_ms=120000):
+                    failed_names.append(f"{addon_name} (errore dipendenza: {dependency_id})")
+                    xbmc.log(
+                        f"[script.auto.repos] Installazione dipendenza non confermata: {dependency_id} per {addon_id}",
+                        xbmc.LOGERROR
+                    )
+                    dependencies_ready = False
+                    break
+            if not dependencies_ready:
+                continue
+
             target_version = target.get("version")
             current_version = get_installed_addon_version(addon_id)
-            if current_version and (
+            if current_version and xbmc.getCondVisibility(f"System.HasAddon({addon_id})") and (
                 not target_version
                 or parse_version_tuple(current_version) >= parse_version_tuple(target_version)
             ):

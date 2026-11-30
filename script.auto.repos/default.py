@@ -1341,31 +1341,123 @@ def _has_wltv_iptv_instance():
     return False
 
 
-def configure_live_tv(dialog, automatic=False):
-    if not automatic and not dialog.yesno(
-        "TV in diretta (DTT)",
-        "Verranno installati e configurati:\n"
-        "• [B]World Live TV[/B] con la lista [B]DTT[/B] (canali del digitale terrestre)\n"
-        "• [B]PVR IPTV Simple Client[/B]: i canali compaiono nella sezione TV con la guida programmi\n\n"
-        "Serve il repository WorldLiveTV già installato dal wizard."
-    ):
+def _install_repo_dependency(repo, progress, percent):
+    """Install and enable one catalog repository needed by the Vavoo list."""
+    name = repo.get("name", repo.get("key", "Repository"))
+    progress.update(percent, f"Controllo repository {name}...")
+    local_zip, addon_id, remote_ver = inspect_remote_zip(repo)
+    if not addon_id:
+        raise RuntimeError(f"Non riesco a identificare il repository {name}.")
+    local_ver = get_installed_addon_version(addon_id)
+    if not local_ver or (remote_ver and parse_version_tuple(remote_ver) > parse_version_tuple(local_ver)):
+        progress.update(percent + 5, f"Installazione repository {name}...")
+        extract_zip(local_zip)
+        xbmc.executebuiltin("UpdateLocalAddons")
+        xbmc.sleep(1500)
+    if not enable_addons_when_indexed([addon_id]):
+        raise RuntimeError(f"Non riesco ad abilitare il repository {name}.")
+    return addon_id
+
+
+def ensure_vavoo_addon(progress):
+    """Install VAVOO.TO and its repositories when the Vavoo WLTV list is chosen."""
+    vavoo_addon = "plugin.video.vavooto"
+    if get_installed_addon_version(vavoo_addon):
+        return True
+
+    catalog, _ = load_catalog()
+    repos_by_key = {repo.get("key"): repo for repo in catalog}
+    ordered, seen = [], set()
+
+    def add_repo(key):
+        if key in seen:
+            return
+        repo = repos_by_key.get(key)
+        if not repo:
+            raise RuntimeError(f"Nel catalogo manca il repository richiesto: {key}.")
+        seen.add(key)
+        for dependency in repo.get("requires_repositories", []):
+            add_repo(dependency)
+        ordered.append(repo)
+
+    add_repo("vavoo")
+    for index, repo in enumerate(ordered):
+        _install_repo_dependency(repo, progress, 10 + index * 20)
+
+    progress.update(60, "Aggiornamento cataloghi VAVOO...")
+    xbmc.executebuiltin("UpdateAddonRepos")
+    deadline = time.monotonic() + 45
+    monitor = xbmc.Monitor()
+    while not monitor.abortRequested() and time.monotonic() < deadline:
+        if vavoo_addon in get_available_addon_ids():
+            break
+        xbmc.sleep(1000)
+
+    progress.update(75, "Installazione VAVOO.TO e dipendenze...")
+    if not install_and_wait(vavoo_addon, timeout_ms=180000):
+        raise RuntimeError(
+            "VAVOO.TO non è stato installato. Verifica che i repository Vavoo e Gujal siano abilitati."
+        )
+    return True
+
+
+def configure_live_tv(dialog):
+    choice = dialog.select(
+        "Scegli la lista per World Live TV",
+        [
+            "DTT · canali del digitale terrestre nella sezione TV di Kodi",
+            "VAVOO Italia · lista dentro World Live TV (richiede VAVOO.TO)",
+        ]
+    )
+    if choice < 0:
         return
 
+    use_vavoo = choice == 1
+    setup_title = "TV in diretta · VAVOO Italia" if use_vavoo else "TV in diretta · DTT"
     progress = xbmcgui.DialogProgress()
-    progress.create("TV in diretta (DTT)", "Installazione World Live TV...")
+    progress.create(setup_title, "Installazione World Live TV...")
     wltv_ok = install_and_wait(WLTV_ADDON)
+    if not wltv_ok:
+        progress.close()
+        dialog.ok(
+            f"[COLOR {C_DANGER}]Installazione non riuscita[/COLOR]",
+            "World Live TV non è installato. Controlla che il repository WorldLiveTV sia installato e abilitato."
+        )
+        return
+
+    if use_vavoo:
+        try:
+            progress.update(10, "Installazione dipendenze VAVOO.TO...")
+            ensure_vavoo_addon(progress)
+            progress.update(90, "Importazione lista VAVOO Italia ed EPG...")
+            if not install_wltv_vavoo_italy_list():
+                raise RuntimeError("Non è stato possibile importare la lista in World Live TV.")
+            xbmcaddon.Addon(WLTV_ADDON).setSetting("selected", VAVOO_ITALY_LIST_ID)
+        except Exception as exc:
+            progress.close()
+            xbmc.log(f"[script.auto.repos] Configurazione VAVOO Italia non riuscita: {exc}", xbmc.LOGERROR)
+            dialog.ok(
+                f"[COLOR {C_DANGER}]Configurazione VAVOO non riuscita[/COLOR]",
+                f"{exc}\n\nInstalla VAVOO.TO e riprova da TV in diretta."
+            )
+            return
+        progress.close()
+        dialog.ok(
+            f"[COLOR {C_OK}]VAVOO Italia pronta[/COLOR]",
+            "Lista ed EPG aggiunti a World Live TV. VAVOO.TO e le sue dipendenze sono installati automaticamente.\n\n"
+            "Apri World Live TV per vedere i canali."
+        )
+        return
+
     progress.update(30, "Installazione InputStream Adaptive...")
     install_and_wait("inputstream.adaptive")
     progress.update(50, "Installazione PVR IPTV Simple Client...")
     simple_ok = install_and_wait(IPTV_SIMPLE_ADDON)
-
-    if not (wltv_ok and simple_ok):
+    if not simple_ok:
         progress.close()
-        missing = [name for name, ok in (("World Live TV", wltv_ok), ("IPTV Simple Client", simple_ok)) if not ok]
         dialog.ok(
             f"[COLOR {C_DANGER}]Installazione non riuscita[/COLOR]",
-            "Non installati: " + ", ".join(missing) + "\n"
-            "Controlla che il repository WorldLiveTV sia installato e abilitato."
+            "PVR IPTV Simple Client non è installato. Controlla i repository abilitati."
         )
         return
 
@@ -1414,7 +1506,7 @@ def configure_live_tv(dialog, automatic=False):
         f"[COLOR {C_OK}]TV in diretta pronta[/COLOR]",
         "Lista [B]DTT[/B] di World Live TV impostata in IPTV Simple Client.\n"
         "Trovi i canali in [B]TV[/B] nella home; la guida programmi si carica dopo qualche minuto.\n\n"
-        f"[COLOR {C_MUTED}]Per cambiare lista: World Live TV → Cambia lista.[/COLOR]"
+        f"[COLOR {C_MUTED}]Per cambiare lista: riapri TV in diretta dal wizard.[/COLOR]"
     )
 
 
@@ -1546,9 +1638,14 @@ def main():
         if get_installed_addon_version(addon_id):
             apply_addon_presets(addon_id)
     if get_installed_addon_version(WLTV_ADDON):
-        install_wltv_vavoo_italy_list()
-        if not _has_wltv_iptv_instance():
-            configure_live_tv(dialog, automatic=True)
+        selected_wltv_list = xbmcaddon.Addon(WLTV_ADDON).getSetting("selected")
+        if selected_wltv_list == VAVOO_ITALY_LIST_ID:
+            if get_installed_addon_version("plugin.video.vavooto"):
+                install_wltv_vavoo_italy_list()
+            else:
+                configure_live_tv(dialog)
+        elif not _has_wltv_iptv_instance():
+            configure_live_tv(dialog)
     catalog, is_custom_json = load_catalog()
 
     menu = [
@@ -1556,16 +1653,6 @@ def main():
             f"[B][COLOR {C_ACCENT}]Installa o aggiorna repository[/COLOR][/B]",
             "Scegli i repository, poi gli add-on video consigliati",
             "DefaultAddonRepository.png"
-        ),
-        make_item(
-            "[B]Aggiungi un nuovo repository[/B]",
-            "Inserisci nome e URL: verrà salvato nel catalogo",
-            "DefaultAddSource.png"
-        ),
-        make_item(
-            f"[B][COLOR {C_DANGER}]Pulisci add-on del wizard[/COLOR][/B]",
-            "Apre I miei add-on di Kodi per disinstallarli",
-            "DefaultIconWarning.png"
         ),
         make_item(
             "[B]Configura Kodi in italiano[/B]",
@@ -1588,8 +1675,8 @@ def main():
             "DefaultAddonSubtitles.png"
         ),
         make_item(
-            "[B]TV in diretta (DTT)[/B]",
-            "Configurazione automatica dopo l'installazione di WLTV; riapri qui per rifarla",
+            "[B]TV in diretta[/B]",
+            "Scegli DTT per la sezione TV oppure VAVOO Italia dentro World Live TV",
             "DefaultAddonPVRClient.png"
         ),
     ]
@@ -1598,27 +1685,20 @@ def main():
         choice = dialog.select(ADDON_NAME, menu, useDetails=True)
         if choice < 0:
             return
-        if choice == 7:
+        if choice == 5:
             configure_live_tv(dialog)
             continue
-        if choice == 6:
+        if choice == 4:
             configure_subtitles(dialog)
             continue
-        if choice == 5:
+        if choice == 3:
             optimize_settings(dialog)
             continue
-        if choice == 4:
+        if choice == 2:
             customize_home(dialog)
             continue
-        if choice == 3:
-            configure_italian(dialog)
-            continue
-        if choice == 2:
-            cleanup_managed_addons(dialog)
-            return
         if choice == 1:
-            if prompt_new_repo(dialog, catalog):
-                is_custom_json = True
+            configure_italian(dialog)
             continue
 
         statuses = check_repo_status(catalog)
@@ -1910,9 +1990,7 @@ def main():
                     installed_names.append(addon_name)
                     apply_addon_presets(addon_id)
                     if addon_id == WLTV_ADDON:
-                        install_wltv_vavoo_italy_list()
-                        if not _has_wltv_iptv_instance():
-                            configure_live_tv(dialog, automatic=True)
+                        configure_live_tv(dialog)
                     if target.get("managed"):
                         try:
                             record_managed_addon(addon_id, addon_name)

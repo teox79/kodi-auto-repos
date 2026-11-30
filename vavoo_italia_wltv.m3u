@@ -1,0 +1,685 @@
+#EXTM3U
+#EXTINF:-1 group-title="Italy",111 TV
+plugin://plugin.video.vavooto/?name=111%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",12 TV PARMA
+plugin://plugin.video.vavooto/?name=12%20TV%20PARMA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="20.it" tvg-name="20 MEDIASET" group-title="Italy",20 MEDIASET
+plugin://plugin.video.vavooto/?name=20%20MEDIASET&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="27.Twentyseven.it" tvg-name="27 TWENTY SEVEN" group-title="Italy",27 TWENTY SEVEN
+plugin://plugin.video.vavooto/?name=27%20TWENTY%20SEVEN&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="27.Twentyseven.it" tvg-name="27 TWENTYSEVEN" group-title="Italy",27 TWENTYSEVEN
+plugin://plugin.video.vavooto/?name=27%20TWENTYSEVEN&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",51 CUSANO ITALIA TV
+plugin://plugin.video.vavooto/?name=51%20CUSANO%20ITALIA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",51 RADIO TV
+plugin://plugin.video.vavooto/?name=51%20RADIO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",7 GOLD
+plugin://plugin.video.vavooto/?name=7%20GOLD&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",70-80.IT
+plugin://plugin.video.vavooto/?name=70-80.IT&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",A2ITV
+plugin://plugin.video.vavooto/?name=A2ITV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",A3
+plugin://plugin.video.vavooto/?name=A3&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",AB
+plugin://plugin.video.vavooto/?name=AB&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="ACI.Sport.Tv.it" tvg-name="ACI SPORT TV" group-title="Italy",ACI SPORT TV
+plugin://plugin.video.vavooto/?name=ACI%20SPORT%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ALICE
+plugin://plugin.video.vavooto/?name=ALICE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ALTO ADIGE TV
+plugin://plugin.video.vavooto/?name=ALTO%20ADIGE%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ANTENNA 2
+plugin://plugin.video.vavooto/?name=ANTENNA%202&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ANTENNA SUD
+plugin://plugin.video.vavooto/?name=ANTENNA%20SUD&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ARABI TV
+plugin://plugin.video.vavooto/?name=ARABI%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ARANCIA TV
+plugin://plugin.video.vavooto/?name=ARANCIA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ARTE NETWORK
+plugin://plugin.video.vavooto/?name=ARTE%20NETWORK&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",AURORA ARTE
+plugin://plugin.video.vavooto/?name=AURORA%20ARTE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",AVENGERS GRIMM CHANNEL
+plugin://plugin.video.vavooto/?name=AVENGERS%20GRIMM%20CHANNEL&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BABY TV
+plugin://plugin.video.vavooto/?name=BABY%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BBC SERIES
+plugin://plugin.video.vavooto/?name=BBC%20SERIES&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BBC TOP GEAR ITALY
+plugin://plugin.video.vavooto/?name=BBC%20TOP%20GEAR%20ITALY&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BELLA RADIO TV
+plugin://plugin.video.vavooto/?name=BELLA%20RADIO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BIANCONERA JUVENTUS TV
+plugin://plugin.video.vavooto/?name=BIANCONERA%20JUVENTUS%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BLOOMBERG TV
+plugin://plugin.video.vavooto/?name=BLOOMBERG%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BLOOMBERG TV EMEA LIVE EVENT
+plugin://plugin.video.vavooto/?name=BLOOMBERG%20TV%20EMEA%20LIVE%20EVENT&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Boing.it" tvg-name="BOING" group-title="Italy",BOING
+plugin://plugin.video.vavooto/?name=BOING&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",BOING PLUS
+plugin://plugin.video.vavooto/?name=BOING%20PLUS&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Boomerang.it" tvg-name="BOOMERANG" group-title="Italy",BOOMERANG
+plugin://plugin.video.vavooto/?name=BOOMERANG&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CACCIA
+plugin://plugin.video.vavooto/?name=CACCIA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="CACCIA.e.Pesca.it" tvg-name="CACCIA E PESCA" group-title="Italy",CACCIA E PESCA
+plugin://plugin.video.vavooto/?name=CACCIA%20E%20PESCA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CAFE 24
+plugin://plugin.video.vavooto/?name=CAFE%2024&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CAFE TV 24
+plugin://plugin.video.vavooto/?name=CAFE%20TV%2024&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CAMERA DEI DEPUTATI
+plugin://plugin.video.vavooto/?name=CAMERA%20DEI%20DEPUTATI&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 122
+plugin://plugin.video.vavooto/?name=CANALE%20122&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 2
+plugin://plugin.video.vavooto/?name=CANALE%202&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 2 ALTAMURA
+plugin://plugin.video.vavooto/?name=CANALE%202%20ALTAMURA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 21 EXTRA
+plugin://plugin.video.vavooto/?name=CANALE%2021%20EXTRA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 21 LAZIO
+plugin://plugin.video.vavooto/?name=CANALE%2021%20LAZIO&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Canale.5.it" tvg-name="CANALE 5" group-title="Italy",CANALE 5
+plugin://plugin.video.vavooto/?name=CANALE%205&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 7
+plugin://plugin.video.vavooto/?name=CANALE%207&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 8
+plugin://plugin.video.vavooto/?name=CANALE%208&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE 88 MADEINBO
+plugin://plugin.video.vavooto/?name=CANALE%2088%20MADEINBO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE DIECI
+plugin://plugin.video.vavooto/?name=CANALE%20DIECI&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CANALE TELECHIARA
+plugin://plugin.video.vavooto/?name=CANALE%20TELECHIARA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Cartoon.Network.it" tvg-name="CARTOON NETWORK" group-title="Italy",CARTOON NETWORK
+plugin://plugin.video.vavooto/?name=CARTOON%20NETWORK&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Cartoonito.it" tvg-name="CARTOONITO" group-title="Italy",CARTOONITO
+plugin://plugin.video.vavooto/?name=CARTOONITO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CG ENTERTAINMENT
+plugin://plugin.video.vavooto/?name=CG%20ENTERTAINMENT&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CG GRANDI FILM
+plugin://plugin.video.vavooto/?name=CG%20GRANDI%20FILM&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CG TV
+plugin://plugin.video.vavooto/?name=CG%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="cielo.it" tvg-name="CIELO" group-title="Italy",CIELO
+plugin://plugin.video.vavooto/?name=CIELO&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Cine34.it" tvg-name="CINE 34" group-title="Italy",CINE 34
+plugin://plugin.video.vavooto/?name=CINE%2034&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CINE 34 MEDIASET
+plugin://plugin.video.vavooto/?name=CINE%2034%20MEDIASET&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CLASSICA
+plugin://plugin.video.vavooto/?name=CLASSICA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Comedy.Central.it" tvg-name="COMEDY CENTRAL" group-title="Italy",COMEDY CENTRAL
+plugin://plugin.video.vavooto/?name=COMEDY%20CENTRAL&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",COMPANY TV
+plugin://plugin.video.vavooto/?name=COMPANY%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CREMONA 1
+plugin://plugin.video.vavooto/?name=CREMONA%201&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",CRIME + INV
+plugin://plugin.video.vavooto/?name=CRIME%20%2B%20INV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="DAZN.1.it.it" tvg-name="DAZN 1" group-title="Italy",DAZN 1
+plugin://plugin.video.vavooto/?name=DAZN%201&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="DeAKids.it" tvg-name="DEAKIDS" group-title="Italy",DEAKIDS
+plugin://plugin.video.vavooto/?name=DEAKIDS&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Deejay.TV.it" tvg-name="DEEJAY TV" group-title="Italy",DEEJAY TV
+plugin://plugin.video.vavooto/?name=DEEJAY%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Discovery.Channel.it" tvg-name="DISCOVERY CHANNEL" group-title="Italy",DISCOVERY CHANNEL
+plugin://plugin.video.vavooto/?name=DISCOVERY%20CHANNEL&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="DMAX.it" tvg-name="DISCOVERY DMAX" group-title="Italy",DISCOVERY DMAX
+plugin://plugin.video.vavooto/?name=DISCOVERY%20DMAX&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Focus.it" tvg-name="DISCOVERY FOCUS" group-title="Italy",DISCOVERY FOCUS
+plugin://plugin.video.vavooto/?name=DISCOVERY%20FOCUS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",DISCOVERY GIALLO
+plugin://plugin.video.vavooto/?name=DISCOVERY%20GIALLO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",DISCOVERY K2
+plugin://plugin.video.vavooto/?name=DISCOVERY%20K2&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",DISCOVERY MOTOR TREND
+plugin://plugin.video.vavooto/?name=DISCOVERY%20MOTOR%20TREND&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Nove.it" tvg-name="DISCOVERY NOVE" group-title="Italy",DISCOVERY NOVE
+plugin://plugin.video.vavooto/?name=DISCOVERY%20NOVE&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="DMAX.it" tvg-name="DMAX" group-title="Italy",DMAX
+plugin://plugin.video.vavooto/?name=DMAX&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ELIVE TV BRESCIA
+plugin://plugin.video.vavooto/?name=ELIVE%20TV%20BRESCIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ENTELLA TV
+plugin://plugin.video.vavooto/?name=ENTELLA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="EQUtv.it" tvg-name="EQU TV" group-title="Italy",EQU TV
+plugin://plugin.video.vavooto/?name=EQU%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ESPANSIONE TV
+plugin://plugin.video.vavooto/?name=ESPANSIONE%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ESPERIA TV
+plugin://plugin.video.vavooto/?name=ESPERIA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ESPERIA TV 18
+plugin://plugin.video.vavooto/?name=ESPERIA%20TV%2018&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ETV RETE 7
+plugin://plugin.video.vavooto/?name=ETV%20RETE%207&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",EURO INDIE MUSIC CHART TV
+plugin://plugin.video.vavooto/?name=EURO%20INDIE%20MUSIC%20CHART%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",EURO TV
+plugin://plugin.video.vavooto/?name=EURO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Euronews.it" tvg-name="EURONEWS" group-title="Italy",EURONEWS
+plugin://plugin.video.vavooto/?name=EURONEWS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",EUROSPORT 1
+plugin://plugin.video.vavooto/?name=EUROSPORT%201&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",EUROSPORT 2
+plugin://plugin.video.vavooto/?name=EUROSPORT%202&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",EUROSPORT 4 TIMVISION
+plugin://plugin.video.vavooto/?name=EUROSPORT%204%20TIMVISION&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",EUROSPORT 6 TIMVISION
+plugin://plugin.video.vavooto/?name=EUROSPORT%206%20TIMVISION&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",EXTRA TV
+plugin://plugin.video.vavooto/?name=EXTRA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",FAILARMY
+plugin://plugin.video.vavooto/?name=FAILARMY&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",FANO TV
+plugin://plugin.video.vavooto/?name=FANO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Fashion.TV.it" tvg-name="FASHIONTV" group-title="Italy",FASHIONTV
+plugin://plugin.video.vavooto/?name=FASHIONTV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",FM ITALIA
+plugin://plugin.video.vavooto/?name=FM%20ITALIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",FM ITALIA TV
+plugin://plugin.video.vavooto/?name=FM%20ITALIA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Focus.it" tvg-name="FOCUS" group-title="Italy",FOCUS
+plugin://plugin.video.vavooto/?name=FOCUS&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Food.Network.it" tvg-name="FOOD NETWORK" group-title="Italy",FOOD NETWORK
+plugin://plugin.video.vavooto/?name=FOOD%20NETWORK&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",FRANCE 24
+plugin://plugin.video.vavooto/?name=FRANCE%2024&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Frisbee.it" tvg-name="FRISBEE" group-title="Italy",FRISBEE
+plugin://plugin.video.vavooto/?name=FRISBEE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",GAMBERO ROSSO
+plugin://plugin.video.vavooto/?name=GAMBERO%20ROSSO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",GIALLO
+plugin://plugin.video.vavooto/?name=GIALLO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",GLOBUS TELEVISION
+plugin://plugin.video.vavooto/?name=GLOBUS%20TELEVISION&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",GRANDE FRATELLO
+plugin://plugin.video.vavooto/?name=GRANDE%20FRATELLO&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="HGTV.it" tvg-name="HGTV" group-title="Italy",HGTV
+plugin://plugin.video.vavooto/?name=HGTV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="History.it" tvg-name="HISTORY" group-title="Italy",HISTORY
+plugin://plugin.video.vavooto/?name=HISTORY&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ICARO TV
+plugin://plugin.video.vavooto/?name=ICARO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Inter.TV.it" tvg-name="INTER TV" group-title="Italy",INTER TV
+plugin://plugin.video.vavooto/?name=INTER%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Iris.it" tvg-name="IRIS" group-title="Italy",IRIS
+plugin://plugin.video.vavooto/?name=IRIS&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Italia.1.it" tvg-name="ITALIA 1" group-title="Italy",ITALIA 1
+plugin://plugin.video.vavooto/?name=ITALIA%201&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Italia.2.it" tvg-name="ITALIA 2" group-title="Italy",ITALIA 2
+plugin://plugin.video.vavooto/?name=ITALIA%202&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ITALIA 2 NEWS
+plugin://plugin.video.vavooto/?name=ITALIA%202%20NEWS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ITALIA 3
+plugin://plugin.video.vavooto/?name=ITALIA%203&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ITALIAN FISHING TV
+plugin://plugin.video.vavooto/?name=ITALIAN%20FISHING%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",IUNIOR TV
+plugin://plugin.video.vavooto/?name=IUNIOR%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="K2.it" tvg-name="K2" group-title="Italy",K2
+plugin://plugin.video.vavooto/?name=K2&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",KISS KISS
+plugin://plugin.video.vavooto/?name=KISS%20KISS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",KISS KISS ITALIA
+plugin://plugin.video.vavooto/?name=KISS%20KISS%20ITALIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",KISS KISS NAPOLI
+plugin://plugin.video.vavooto/?name=KISS%20KISS%20NAPOLI&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="La.5.it" tvg-name="LA 5" group-title="Italy",LA 5
+plugin://plugin.video.vavooto/?name=LA%205&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="LA7.HD.it" tvg-name="LA 7" group-title="Italy",LA 7
+plugin://plugin.video.vavooto/?name=LA%207&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="LA7.CINEMA.it" tvg-name="LA 7 CINEMA" group-title="Italy",LA 7 CINEMA
+plugin://plugin.video.vavooto/?name=LA%207%20CINEMA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="LA7D.it" tvg-name="LA 7 D" group-title="Italy",LA 7 D
+plugin://plugin.video.vavooto/?name=LA%207%20D&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LA C ONAIR
+plugin://plugin.video.vavooto/?name=LA%20C%20ONAIR&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LA C TV
+plugin://plugin.video.vavooto/?name=LA%20C%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LA NUOVA TV
+plugin://plugin.video.vavooto/?name=LA%20NUOVA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LA TR3
+plugin://plugin.video.vavooto/?name=LA%20TR3&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LA TR3 MARSALA
+plugin://plugin.video.vavooto/?name=LA%20TR3%20MARSALA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LAC NEWS 24
+plugin://plugin.video.vavooto/?name=LAC%20NEWS%2024&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LAZIO STYLE CHANNEL
+plugin://plugin.video.vavooto/?name=LAZIO%20STYLE%20CHANNEL&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LAZIO TV 13
+plugin://plugin.video.vavooto/?name=LAZIO%20TV%2013&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LE CRONACHE TV
+plugin://plugin.video.vavooto/?name=LE%20CRONACHE%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",LOVE FM TV
+plugin://plugin.video.vavooto/?name=LOVE%20FM%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",M2O
+plugin://plugin.video.vavooto/?name=M2O&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",M2O TV
+plugin://plugin.video.vavooto/?name=M2O%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MARIA+VISION
+plugin://plugin.video.vavooto/?name=MARIA%2BVISION&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MAVTV EUROPE
+plugin://plugin.video.vavooto/?name=MAVTV%20EUROPE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MEDIASET 1
+plugin://plugin.video.vavooto/?name=MEDIASET%201&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MEDIASET 20
+plugin://plugin.video.vavooto/?name=MEDIASET%2020&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Mediaset.Extra.it" tvg-name="MEDIASET EXTRA" group-title="Italy",MEDIASET EXTRA
+plugin://plugin.video.vavooto/?name=MEDIASET%20EXTRA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MEDIASET IRIS
+plugin://plugin.video.vavooto/?name=MEDIASET%20IRIS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MEDIASET ITALIA
+plugin://plugin.video.vavooto/?name=MEDIASET%20ITALIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MEDIASET ITALIA 2
+plugin://plugin.video.vavooto/?name=MEDIASET%20ITALIA%202&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Motor.Trend.it" tvg-name="MOTOR TREND" group-title="Italy",MOTOR TREND
+plugin://plugin.video.vavooto/?name=MOTOR%20TREND&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Motor.Trend.it" tvg-name="MOTORTREND" group-title="Italy",MOTORTREND
+plugin://plugin.video.vavooto/?name=MOTORTREND&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",MS MOTOR
+plugin://plugin.video.vavooto/?name=MS%20MOTOR&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",NAT GEO WILD
+plugin://plugin.video.vavooto/?name=NAT%20GEO%20WILD&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",NATIONAL GEOGRAPHIC
+plugin://plugin.video.vavooto/?name=NATIONAL%20GEOGRAPHIC&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",NAUTICAL
+plugin://plugin.video.vavooto/?name=NAUTICAL&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",NICK JUNIOR
+plugin://plugin.video.vavooto/?name=NICK%20JUNIOR&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Nickelodeon.it" tvg-name="NICKELODEON" group-title="Italy",NICKELODEON
+plugin://plugin.video.vavooto/?name=NICKELODEON&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Nove.it" tvg-name="NOVE" group-title="Italy",NOVE
+plugin://plugin.video.vavooto/?name=NOVE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",OL3 RADIO
+plugin://plugin.video.vavooto/?name=OL3%20RADIO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ONDA NOVARA TV
+plugin://plugin.video.vavooto/?name=ONDA%20NOVARA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ONDA TV
+plugin://plugin.video.vavooto/?name=ONDA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ORLER TV
+plugin://plugin.video.vavooto/?name=ORLER%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PADRE PIO TV
+plugin://plugin.video.vavooto/?name=PADRE%20PIO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PEER TV ALTO ADIGE
+plugin://plugin.video.vavooto/?name=PEER%20TV%20ALTO%20ADIGE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PEOPLE ARE AWESOME
+plugin://plugin.video.vavooto/?name=PEOPLE%20ARE%20AWESOME&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PESCA
+plugin://plugin.video.vavooto/?name=PESCA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PESCA E CACCIA
+plugin://plugin.video.vavooto/?name=PESCA%20E%20CACCIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PREMIUM CRIME
+plugin://plugin.video.vavooto/?name=PREMIUM%20CRIME&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PRIMA TV
+plugin://plugin.video.vavooto/?name=PRIMA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PRIMO CANALE
+plugin://plugin.video.vavooto/?name=PRIMO%20CANALE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",PRIMOCANALE
+plugin://plugin.video.vavooto/?name=PRIMOCANALE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",QUADRIFOGLIO TV
+plugin://plugin.video.vavooto/?name=QUADRIFOGLIO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",QUARTA RETE
+plugin://plugin.video.vavooto/?name=QUARTA%20RETE&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="QVC.it" tvg-name="QVC" group-title="Italy",QVC
+plugin://plugin.video.vavooto/?name=QVC&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",QVC ITALIA
+plugin://plugin.video.vavooto/?name=QVC%20ITALIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO 101
+plugin://plugin.video.vavooto/?name=RADIO%20101&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Radio.105.it" tvg-name="RADIO 105" group-title="Italy",RADIO 105
+plugin://plugin.video.vavooto/?name=RADIO%20105&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO 24
+plugin://plugin.video.vavooto/?name=RADIO%2024&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO 51
+plugin://plugin.video.vavooto/?name=RADIO%2051&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO BIRIKINA TV
+plugin://plugin.video.vavooto/?name=RADIO%20BIRIKINA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO CAPITAL
+plugin://plugin.video.vavooto/?name=RADIO%20CAPITAL&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO FRECCIA
+plugin://plugin.video.vavooto/?name=RADIO%20FRECCIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO IBIZA TV
+plugin://plugin.video.vavooto/?name=RADIO%20IBIZA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO IGLESIAS SARDEGNA
+plugin://plugin.video.vavooto/?name=RADIO%20IGLESIAS%20SARDEGNA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO ITALIA TREND TV
+plugin://plugin.video.vavooto/?name=RADIO%20ITALIA%20TREND%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO ITALIA TV
+plugin://plugin.video.vavooto/?name=RADIO%20ITALIA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO MONTE CARLO
+plugin://plugin.video.vavooto/?name=RADIO%20MONTE%20CARLO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO NUMBER ONE
+plugin://plugin.video.vavooto/?name=RADIO%20NUMBER%20ONE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RADIO STUDIO DELTA TV
+plugin://plugin.video.vavooto/?name=RADIO%20STUDIO%20DELTA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RADIONORBA.TV.it" tvg-name="RADIONORBA TV" group-title="Italy",RADIONORBA TV
+plugin://plugin.video.vavooto/?name=RADIONORBA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RAI
+plugin://plugin.video.vavooto/?name=RAI&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Rai1.it" tvg-name="RAI 1" group-title="Italy",RAI 1
+plugin://plugin.video.vavooto/?name=RAI%201&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Rai2.it" tvg-name="RAI 2" group-title="Italy",RAI 2
+plugin://plugin.video.vavooto/?name=RAI%202&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Rai3.it" tvg-name="RAI 3" group-title="Italy",RAI 3
+plugin://plugin.video.vavooto/?name=RAI%203&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Rai4.it" tvg-name="RAI 4" group-title="Italy",RAI 4
+plugin://plugin.video.vavooto/?name=RAI%204&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Rai5.it" tvg-name="RAI 5" group-title="Italy",RAI 5
+plugin://plugin.video.vavooto/?name=RAI%205&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiGulp.it" tvg-name="RAI GULP" group-title="Italy",RAI GULP
+plugin://plugin.video.vavooto/?name=RAI%20GULP&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiMovie.it" tvg-name="RAI MOVIE" group-title="Italy",RAI MOVIE
+plugin://plugin.video.vavooto/?name=RAI%20MOVIE&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiNews24.it" tvg-name="RAI NEWS 24" group-title="Italy",RAI NEWS 24
+plugin://plugin.video.vavooto/?name=RAI%20NEWS%2024&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiPremium.it" tvg-name="RAI PREMIUM" group-title="Italy",RAI PREMIUM
+plugin://plugin.video.vavooto/?name=RAI%20PREMIUM&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiScuola.it" tvg-name="RAI SCUOLA" group-title="Italy",RAI SCUOLA
+plugin://plugin.video.vavooto/?name=RAI%20SCUOLA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiSport.it" tvg-name="RAI SPORT" group-title="Italy",RAI SPORT
+plugin://plugin.video.vavooto/?name=RAI%20SPORT&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiSport.it" tvg-name="RAI SPORT+" group-title="Italy",RAI SPORT+
+plugin://plugin.video.vavooto/?name=RAI%20SPORT%2B&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiStoria.it" tvg-name="RAI STORIA" group-title="Italy",RAI STORIA
+plugin://plugin.video.vavooto/?name=RAI%20STORIA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="RaiYoyo.it" tvg-name="RAI YOYO" group-title="Italy",RAI YOYO
+plugin://plugin.video.vavooto/?name=RAI%20YOYO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RAKUTEN COMEDY MOVIES
+plugin://plugin.video.vavooto/?name=RAKUTEN%20COMEDY%20MOVIES&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RAKUTEN TV SCI-FI ITALY
+plugin://plugin.video.vavooto/?name=RAKUTEN%20TV%20SCI-FI%20ITALY&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RDS SOCIAL
+plugin://plugin.video.vavooto/?name=RDS%20SOCIAL&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RDS SOCIAL TV
+plugin://plugin.video.vavooto/?name=RDS%20SOCIAL%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Real.Time.it" tvg-name="REAL TIME" group-title="Italy",REAL TIME
+plugin://plugin.video.vavooto/?name=REAL%20TIME&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",REGGIO TV
+plugin://plugin.video.vavooto/?name=REGGIO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Rete.4.it" tvg-name="RETE 4" group-title="Italy",RETE 4
+plugin://plugin.video.vavooto/?name=RETE%204&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RETE 8
+plugin://plugin.video.vavooto/?name=RETE%208&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RETE ORO
+plugin://plugin.video.vavooto/?name=RETE%20ORO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RETE SOLE
+plugin://plugin.video.vavooto/?name=RETE%20SOLE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RETE TV ITALIA
+plugin://plugin.video.vavooto/?name=RETE%20TV%20ITALIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RETEBIELLA TV
+plugin://plugin.video.vavooto/?name=RETEBIELLA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RMC 101
+plugin://plugin.video.vavooto/?name=RMC%20101&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RSI LA 1
+plugin://plugin.video.vavooto/?name=RSI%20LA%201&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RSI LA 2
+plugin://plugin.video.vavooto/?name=RSI%20LA%202&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RTC TELECALABRIA
+plugin://plugin.video.vavooto/?name=RTC%20TELECALABRIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RTL 102.5
+plugin://plugin.video.vavooto/?name=RTL%20102.5&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RTM
+plugin://plugin.video.vavooto/?name=RTM&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RTP
+plugin://plugin.video.vavooto/?name=RTP&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RTTR
+plugin://plugin.video.vavooto/?name=RTTR&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RTTR TV
+plugin://plugin.video.vavooto/?name=RTTR%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",RTV SAN MARINO
+plugin://plugin.video.vavooto/?name=RTV%20SAN%20MARINO&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="San.Marino.RTV.it" tvg-name="SAN MARINO RTV" group-title="Italy",SAN MARINO RTV
+plugin://plugin.video.vavooto/?name=SAN%20MARINO%20RTV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SENATO TV
+plugin://plugin.video.vavooto/?name=SENATO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Arte.it" tvg-name="SKY ARTE" group-title="Italy",SKY ARTE
+plugin://plugin.video.vavooto/?name=SKY%20ARTE&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Atlantic.it" tvg-name="SKY ATLANTIC" group-title="Italy",SKY ATLANTIC
+plugin://plugin.video.vavooto/?name=SKY%20ATLANTIC&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Action.it" tvg-name="SKY CINEMA ACTION" group-title="Italy",SKY CINEMA ACTION
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20ACTION&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Collection.it" tvg-name="SKY CINEMA COLLECTION" group-title="Italy",SKY CINEMA COLLECTION
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20COLLECTION&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Drama.it" tvg-name="SKY CINEMA DRAMA" group-title="Italy",SKY CINEMA DRAMA
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20DRAMA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Due.it" tvg-name="SKY CINEMA DUE" group-title="Italy",SKY CINEMA DUE
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20DUE&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Family.it" tvg-name="SKY CINEMA FAMILY" group-title="Italy",SKY CINEMA FAMILY
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20FAMILY&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Romance.it" tvg-name="SKY CINEMA ROMANCE" group-title="Italy",SKY CINEMA ROMANCE
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20ROMANCE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY CINEMA STORIES
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20STORIES&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Suspense.it" tvg-name="SKY CINEMA SUSPENSE" group-title="Italy",SKY CINEMA SUSPENSE
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20SUSPENSE&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Uno.it" tvg-name="SKY CINEMA UNO" group-title="Italy",SKY CINEMA UNO
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20UNO&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Cinema.Uno.+24.it" tvg-name="SKY CINEMA UNO +24" group-title="Italy",SKY CINEMA UNO +24
+plugin://plugin.video.vavooto/?name=SKY%20CINEMA%20UNO%20%2B24&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY COMEDY
+plugin://plugin.video.vavooto/?name=SKY%20COMEDY&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Crime.it" tvg-name="SKY CRIME" group-title="Italy",SKY CRIME
+plugin://plugin.video.vavooto/?name=SKY%20CRIME&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Documentaries.it" tvg-name="SKY DOCUMENTARIES" group-title="Italy",SKY DOCUMENTARIES
+plugin://plugin.video.vavooto/?name=SKY%20DOCUMENTARIES&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Investigation.it" tvg-name="SKY INVESTIGATION" group-title="Italy",SKY INVESTIGATION
+plugin://plugin.video.vavooto/?name=SKY%20INVESTIGATION&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 1
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%201&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 10
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2010&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 11
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2011&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 12
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2012&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 13
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2013&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 14
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2014&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 15
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2015&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 16
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2016&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 18
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%2018&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 2
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%202&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 3
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%203&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 5
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%205&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 6
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%206&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 7
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%207&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 8
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%208&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA 9
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%209&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY PRIMAFILA PREMIERE 02
+plugin://plugin.video.vavooto/?name=SKY%20PRIMAFILA%20PREMIERE%2002&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY REPLAY
+plugin://plugin.video.vavooto/?name=SKY%20REPLAY&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Serie.it" tvg-name="SKY SERIE" group-title="Italy",SKY SERIE
+plugin://plugin.video.vavooto/?name=SKY%20SERIE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY SPORT
+plugin://plugin.video.vavooto/?name=SKY%20SPORT&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.24.it" tvg-name="SKY SPORT 24" group-title="Italy",SKY SPORT 24
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%2024&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.Arena.it" tvg-name="SKY SPORT ARENA" group-title="Italy",SKY SPORT ARENA
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20ARENA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.Calcio.it" tvg-name="SKY SPORT CALCIO" group-title="Italy",SKY SPORT CALCIO
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20CALCIO&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.F1.it" tvg-name="SKY SPORT F1" group-title="Italy",SKY SPORT F1
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20F1&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY SPORT FOOTBALL
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20FOOTBALL&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.Golf.it" tvg-name="SKY SPORT GOLF" group-title="Italy",SKY SPORT GOLF
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20GOLF&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.Max.it" tvg-name="SKY SPORT MAX" group-title="Italy",SKY SPORT MAX
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20MAX&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.MotoGP.it" tvg-name="SKY SPORT MOTO GP" group-title="Italy",SKY SPORT MOTO GP
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20MOTO%20GP&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.MotoGP.it" tvg-name="SKY SPORT MOTOGP" group-title="Italy",SKY SPORT MOTOGP
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20MOTOGP&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.NBA.it" tvg-name="SKY SPORT NBA" group-title="Italy",SKY SPORT NBA
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20NBA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY SPORT SERIE A
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20SERIE%20A&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.Tennis.it" tvg-name="SKY SPORT TENNIS" group-title="Italy",SKY SPORT TENNIS
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20TENNIS&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Sport.Uno.it" tvg-name="SKY SPORT UNO" group-title="Italy",SKY SPORT UNO
+plugin://plugin.video.vavooto/?name=SKY%20SPORT%20UNO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY SPORTS F1
+plugin://plugin.video.vavooto/?name=SKY%20SPORTS%20F1&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY SPORTS GOLF
+plugin://plugin.video.vavooto/?name=SKY%20SPORTS%20GOLF&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKY SUPER TENNIS
+plugin://plugin.video.vavooto/?name=SKY%20SUPER%20TENNIS&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.TG24.it" tvg-name="SKY TG 24" group-title="Italy",SKY TG 24
+plugin://plugin.video.vavooto/?name=SKY%20TG%2024&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Uno.it" tvg-name="SKY UNO" group-title="Italy",SKY UNO
+plugin://plugin.video.vavooto/?name=SKY%20UNO&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Sky.Uno.it" tvg-name="SKY UNO+" group-title="Italy",SKY UNO+
+plugin://plugin.video.vavooto/?name=SKY%20UNO%2B&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SKYSHOWTIME 1
+plugin://plugin.video.vavooto/?name=SKYSHOWTIME%201&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SPORT ITALIA
+plugin://plugin.video.vavooto/?name=SPORT%20ITALIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SPORTITALIA PLUS
+plugin://plugin.video.vavooto/?name=SPORTITALIA%20PLUS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SPORTITALIA SOLOCALCIO
+plugin://plugin.video.vavooto/?name=SPORTITALIA%20SOLOCALCIO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",ST EUROPE CHANNEL
+plugin://plugin.video.vavooto/?name=ST%20EUROPE%20CHANNEL&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",STAR LIFE
+plugin://plugin.video.vavooto/?name=STAR%20LIFE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",STEREO 5 TV
+plugin://plugin.video.vavooto/?name=STEREO%205%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SUPER TENNIS
+plugin://plugin.video.vavooto/?name=SUPER%20TENNIS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SUPER TV ARISTANIS
+plugin://plugin.video.vavooto/?name=SUPER%20TV%20ARISTANIS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SUPER TV BRESCIA
+plugin://plugin.video.vavooto/?name=SUPER%20TV%20BRESCIA&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Super!.it" tvg-name="SUPER!" group-title="Italy",SUPER!
+plugin://plugin.video.vavooto/?name=SUPER!&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",SUPERSIX LOMBARDIA
+plugin://plugin.video.vavooto/?name=SUPERSIX%20LOMBARDIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE ABRUZZO
+plugin://plugin.video.vavooto/?name=TELE%20ABRUZZO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE CHIARA
+plugin://plugin.video.vavooto/?name=TELE%20CHIARA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE FRIULI
+plugin://plugin.video.vavooto/?name=TELE%20FRIULI&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE LIGURIA SUD
+plugin://plugin.video.vavooto/?name=TELE%20LIGURIA%20SUD&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE MANTOVA
+plugin://plugin.video.vavooto/?name=TELE%20MANTOVA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE MIA
+plugin://plugin.video.vavooto/?name=TELE%20MIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE TRICOLORE
+plugin://plugin.video.vavooto/?name=TELE%20TRICOLORE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE TUBBIES
+plugin://plugin.video.vavooto/?name=TELE%20TUBBIES&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE TUSCIASABINA 2000
+plugin://plugin.video.vavooto/?name=TELE%20TUSCIASABINA%202000&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELE VISA
+plugin://plugin.video.vavooto/?name=TELE%20VISA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEARENA
+plugin://plugin.video.vavooto/?name=TELEARENA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEARTE
+plugin://plugin.video.vavooto/?name=TELEARTE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEBARI
+plugin://plugin.video.vavooto/?name=TELEBARI&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEBELLUNO
+plugin://plugin.video.vavooto/?name=TELEBELLUNO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEBOARIO
+plugin://plugin.video.vavooto/?name=TELEBOARIO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELECOLOR
+plugin://plugin.video.vavooto/?name=TELECOLOR&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEFOGGIA
+plugin://plugin.video.vavooto/?name=TELEFOGGIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEMANTOVA
+plugin://plugin.video.vavooto/?name=TELEMANTOVA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEMIA
+plugin://plugin.video.vavooto/?name=TELEMIA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEMISTRETTA
+plugin://plugin.video.vavooto/?name=TELEMISTRETTA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEMOLISE
+plugin://plugin.video.vavooto/?name=TELEMOLISE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELENORD
+plugin://plugin.video.vavooto/?name=TELENORD&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEPACE 1
+plugin://plugin.video.vavooto/?name=TELEPACE%201&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEPACE 2
+plugin://plugin.video.vavooto/?name=TELEPACE%202&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEPACE 3
+plugin://plugin.video.vavooto/?name=TELEPACE%203&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEPACE 4
+plugin://plugin.video.vavooto/?name=TELEPACE%204&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEPACE TRENTO
+plugin://plugin.video.vavooto/?name=TELEPACE%20TRENTO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEQUATTRO
+plugin://plugin.video.vavooto/?name=TELEQUATTRO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELERAMA
+plugin://plugin.video.vavooto/?name=TELERAMA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELEROMAGNA
+plugin://plugin.video.vavooto/?name=TELEROMAGNA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELESPAZIO TV
+plugin://plugin.video.vavooto/?name=TELESPAZIO%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELETRICOLORE
+plugin://plugin.video.vavooto/?name=TELETRICOLORE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TELETUTTO
+plugin://plugin.video.vavooto/?name=TELETUTTO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TGCOM 24
+plugin://plugin.video.vavooto/?name=TGCOM%2024&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TOP CALCIO 24
+plugin://plugin.video.vavooto/?name=TOP%20CALCIO%2024&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="Top.Crime.it" tvg-name="TOP CRIME" group-title="Italy",TOP CRIME
+plugin://plugin.video.vavooto/?name=TOP%20CRIME&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TRSPORT
+plugin://plugin.video.vavooto/?name=TRSPORT&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TV 2000
+plugin://plugin.video.vavooto/?name=TV%202000&type=vavoo&group=Italy
+#EXTINF:-1 tvg-id="TV8.HD.it" tvg-name="TV 8" group-title="Italy",TV 8
+plugin://plugin.video.vavooto/?name=TV%208&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TV EUROPE
+plugin://plugin.video.vavooto/?name=TV%20EUROPE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TV MARCHE
+plugin://plugin.video.vavooto/?name=TV%20MARCHE&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TV MODA
+plugin://plugin.video.vavooto/?name=TV%20MODA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TV QUI
+plugin://plugin.video.vavooto/?name=TV%20QUI&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TV RETE 7
+plugin://plugin.video.vavooto/?name=TV%20RETE%207&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TV2000
+plugin://plugin.video.vavooto/?name=TV2000&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TVA VICENZA
+plugin://plugin.video.vavooto/?name=TVA%20VICENZA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",TVRS
+plugin://plugin.video.vavooto/?name=TVRS&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",UMBRIA TV
+plugin://plugin.video.vavooto/?name=UMBRIA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",UNINETTUNO
+plugin://plugin.video.vavooto/?name=UNINETTUNO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",UNINETTUNO UNIVERSITY TV
+plugin://plugin.video.vavooto/?name=UNINETTUNO%20UNIVERSITY%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",UNIRE SAT
+plugin://plugin.video.vavooto/?name=UNIRE%20SAT&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",UNIRESAT
+plugin://plugin.video.vavooto/?name=UNIRESAT&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",VCO AZZURRA TV
+plugin://plugin.video.vavooto/?name=VCO%20AZZURRA%20TV&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",VIDEO NOVARA
+plugin://plugin.video.vavooto/?name=VIDEO%20NOVARA&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",VIDEOTOLENTINO
+plugin://plugin.video.vavooto/?name=VIDEOTOLENTINO&type=vavoo&group=Italy
+#EXTINF:-1 group-title="Italy",YU-GI-OH! ITALY
+plugin://plugin.video.vavooto/?name=YU-GI-OH!%20ITALY&type=vavoo&group=Italy

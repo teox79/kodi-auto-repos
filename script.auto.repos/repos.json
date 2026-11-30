@@ -68,7 +68,14 @@
           "label": "VAVOO.TO",
           "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png",
           "requires_addons": [
-            "script.module.resolveurl"
+            "script.module.requests",
+            "script.module.certifi",
+            "script.module.idna",
+            "script.module.resolveurl",
+            "script.module.dateutil",
+            "inputstream.adaptive",
+            "inputstream.ffmpegdirect",
+            "script.module.infotagger"
           ]
         }
       ]

@@ -102,7 +102,16 @@ DEFAULT_CATALOG = [
                 "id": "plugin.video.vavooto",
                 "label": "VAVOO.TO",
                 "icon": "https://michaz1988.github.io/repo/plugin.video.vavooto/icon.png",
-                "requires_addons": ["script.module.resolveurl"]
+                "requires_addons": [
+                    "script.module.requests",
+                    "script.module.certifi",
+                    "script.module.idna",
+                    "script.module.resolveurl",
+                    "script.module.dateutil",
+                    "inputstream.adaptive",
+                    "inputstream.ffmpegdirect",
+                    "script.module.infotagger"
+                ]
             }
         ]
     },
@@ -1362,11 +1371,22 @@ def _install_repo_dependency(repo, progress, percent):
 def ensure_vavoo_addon(progress):
     """Install VAVOO.TO and its repositories when the Vavoo WLTV list is chosen."""
     vavoo_addon = "plugin.video.vavooto"
-    if get_installed_addon_version(vavoo_addon):
-        return True
-
     catalog, _ = load_catalog()
     repos_by_key = {repo.get("key"): repo for repo in catalog}
+    vavoo_repo = repos_by_key.get("vavoo")
+    if not vavoo_repo:
+        raise RuntimeError("Nel catalogo manca il repository Vavoo.")
+    vavoo_entry = next(
+        (addon for addon in vavoo_repo.get("suggested_addons", []) if addon.get("id") == vavoo_addon),
+        {}
+    )
+    required_addons = vavoo_entry.get("requires_addons", [])
+    if (
+        xbmc.getCondVisibility(f"System.HasAddon({vavoo_addon})")
+        and all(xbmc.getCondVisibility(f"System.HasAddon({addon_id})") for addon_id in required_addons)
+    ):
+        return True
+
     ordered, seen = [], set()
 
     def add_repo(key):
@@ -1388,15 +1408,36 @@ def ensure_vavoo_addon(progress):
     xbmc.executebuiltin("UpdateAddonRepos")
     deadline = time.monotonic() + 45
     monitor = xbmc.Monitor()
+    expected = {vavoo_addon} | {
+        addon_id for addon_id in required_addons
+        if not xbmc.getCondVisibility(f"System.HasAddon({addon_id})")
+    }
     while not monitor.abortRequested() and time.monotonic() < deadline:
-        if vavoo_addon in get_available_addon_ids():
+        available = get_available_addon_ids()
+        if expected.issubset(available | {
+            addon_id for addon_id in expected
+            if get_installed_addon_version(addon_id)
+        }):
             break
         xbmc.sleep(1000)
 
-    progress.update(75, "Installazione VAVOO.TO e dipendenze...")
+    for index, addon_id in enumerate(required_addons):
+        if xbmc.getCondVisibility(f"System.HasAddon({addon_id})"):
+            continue
+        progress.update(65 + int(index * 25 / max(1, len(required_addons))), f"Installazione dipendenza {addon_id}...")
+        if get_installed_addon_version(addon_id):
+            pending = enable_addons_when_indexed([addon_id])
+            if not pending:
+                continue
+        if addon_id not in get_available_addon_ids():
+            raise RuntimeError(f"Dipendenza non disponibile nei repository attivi: {addon_id}.")
+        if not install_and_wait(addon_id, timeout_ms=120000):
+            raise RuntimeError(f"Kodi non è riuscito a installare la dipendenza: {addon_id}.")
+
+    progress.update(92, "Installazione VAVOO.TO...")
     if not install_and_wait(vavoo_addon, timeout_ms=180000):
         raise RuntimeError(
-            "VAVOO.TO non è stato installato. Verifica che i repository Vavoo e Gujal siano abilitati."
+            "Kodi non è riuscito a installare VAVOO.TO dopo le sue dipendenze. Verifica il file kodi.log."
         )
     return True
 

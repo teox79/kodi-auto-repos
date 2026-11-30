@@ -18,7 +18,7 @@
         <platform>all</platform>
     </extension>
 </addon>
-<addon id="script.auto.repos" name="Auto Repo &amp; Addon Wizard" version="1.2.18" provider-name="Custom">
+<addon id="script.auto.repos" name="Auto Repo &amp; Addon Wizard" version="1.2.19" provider-name="Custom">
     <requires>
         <import addon="xbmc.python" version="3.0.0" />
     </requires>
